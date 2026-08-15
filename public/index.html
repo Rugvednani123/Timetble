@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyTracker — Topic-Wise Learning System</title>
+<meta name="description" content="Cloud-backed study tracking across DSA, Aptitude, Institution Classes, Class Practice, English, Books and Workout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c-bg:#0d0f14;--c-surface:#13161d;--c-surface-2:#1a1e28;--c-border:rgba(255,255,255,0.07);
+  --c-border-hover:rgba(255,255,255,0.14);--c-text:#e8eaf0;--c-text-2:#9ca3b0;--c-text-3:#5a6170;
+  --c-accent:#4f8ef7;--c-accent-dim:rgba(79,142,247,0.15);--c-accent-hover:#6aa0ff;
+  --c-green:#34d399;--c-green-dim:rgba(52,211,153,0.12);
+  --c-yellow:#fbbf24;--c-yellow-dim:rgba(251,191,36,0.12);
+  --c-red:#f87171;--c-red-dim:rgba(248,113,113,0.12);
+  --c-orange:#fb923c;--c-purple:#a78bfa;
+  --c-sidebar-w:260px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.4);--shadow-md:0 4px 16px rgba(0,0,0,0.4);--shadow-lg:0 8px 32px rgba(0,0,0,0.5);
+  --transition:0.18s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;font-size:16px;}
+body{height:100%;font-family:'Inter',sans-serif;background:var(--c-bg);color:var(--c-text);line-height:1.5;overflow:hidden;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;}
+input,textarea,select{font-family:inherit;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--c-border-hover);border-radius:99px;}
+
+#app{display:flex;height:100vh;overflow:hidden;}
+
+/* SIDEBAR */
+#sidebar{width:var(--c-sidebar-w);min-width:var(--c-sidebar-w);background:var(--c-surface);border-right:1px solid var(--c-border);display:flex;flex-direction:column;overflow:hidden;transition:width var(--transition),min-width var(--transition);}
+#sidebar.collapsed{width:60px;min-width:60px;}
+.sidebar-logo{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--c-border);}
+.sidebar-logo-icon{width:34px;height:34px;min-width:34px;background:var(--c-accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.sidebar-logo-text{font-size:15px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;}
+.sidebar-logo-text span{color:var(--c-accent);}
+#sidebar.collapsed .sidebar-logo-text{display:none;}
+.sidebar-nav{flex:1;overflow-y:auto;padding:10px 0;}
+.nav-section-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--c-text-3);padding:10px 18px 4px;white-space:nowrap;overflow:hidden;}
+#sidebar.collapsed .nav-section-label{visibility:hidden;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;color:var(--c-text-2);font-size:13.5px;font-weight:500;cursor:pointer;transition:background var(--transition),color var(--transition);white-space:nowrap;position:relative;}
+.nav-item:hover{background:var(--c-surface-2);color:var(--c-text);}
+.nav-item.active{background:var(--c-accent-dim);color:var(--c-accent);}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c-accent);border-radius:0 2px 2px 0;}
+.nav-icon{font-size:17px;min-width:24px;text-align:center;}
+.nav-text{overflow:hidden;}
+#sidebar.collapsed .nav-text{display:none;}
+.nav-badge{margin-left:auto;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:99px;padding:1px 7px;font-size:11px;font-weight:600;color:var(--c-text-3);}
+#sidebar.collapsed .nav-badge{display:none;}
+.sidebar-bottom{border-top:1px solid var(--c-border);padding:10px 0;}
+.sidebar-toggle-btn{display:flex;align-items:center;justify-content:center;width:100%;height:36px;color:var(--c-text-3);font-size:18px;transition:color var(--transition);}
+.sidebar-toggle-btn:hover{color:var(--c-text);}
+
+/* MAIN */
+#main{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+#topbar{height:60px;min-height:60px;background:var(--c-surface);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 24px;gap:16px;}
+.topbar-breadcrumb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--c-text-2);}
+.topbar-breadcrumb .crumb-sep{color:var(--c-text-3);}
+.topbar-breadcrumb .crumb-current{color:var(--c-text);font-weight:600;}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.search-wrap{position:relative;}
+.search-wrap input{background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-md);padding:7px 12px 7px 34px;font-size:13px;color:var(--c-text);width:220px;transition:border-color var(--transition),width var(--transition);outline:none;}
+.search-wrap input::placeholder{color:var(--c-text-3);}
+.search-wrap input:focus{border-color:var(--c-accent);width:280px;}
+.search-wrap .search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--c-text-3);font-size:15px;pointer-events:none;}
+#global-search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);max-height:320px;overflow-y:auto;z-index:200;display:none;}
+#global-search-results.open{display:block;}
+.search-result-item{padding:10px 14px;cursor:pointer;transition:background var(--transition);border-bottom:1px solid var(--c-border);}
+.search-result-item:last-child{border-bottom:none;}
+.search-result-item:hover{background:var(--c-surface-2);}
+.sri-section{font-size:11px;color:var(--c-text-3);}
+.sri-topic{font-size:13px;font-weight:600;color:var(--c-text);margin-top:2px;}
+
+#content-area{flex:1;overflow-y:auto;padding:28px 28px 40px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* LOADING SPINNER */
+#loading-overlay{position:fixed;inset:0;background:var(--c-bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:1000;}
+#loading-overlay.hidden{display:none;}
+.spinner{width:40px;height:40px;border:3px solid var(--c-border);border-top-color:var(--c-accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* DASHBOARD */
+.dash-greeting{margin-bottom:28px;}
+.dash-greeting h1{font-size:26px;font-weight:700;letter-spacing:-0.5px;}
+.dash-greeting p{font-size:14px;color:var(--c-text-2);margin-top:4px;}
+.dash-stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:32px;}
+.stat-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:18px 20px;transition:border-color var(--transition),transform var(--transition);}
+.stat-card:hover{border-color:var(--c-border-hover);transform:translateY(-1px);}
+.stat-card-label{font-size:12px;color:var(--c-text-3);font-weight:500;margin-bottom:6px;}
+.stat-card-value{font-size:28px;font-weight:700;letter-spacing:-1px;}
+.stat-card-sub{font-size:12px;color:var(--c-text-2);margin-top:4px;}
+.dash-sections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.section-summary-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:20px 22px;cursor:pointer;transition:border-color var(--transition),transform var(--transition),box-shadow var(--transition);}
+.section-summary-card:hover{border-color:var(--c-border-hover);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.ssc-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.ssc-icon{width:38px;height:38px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:20px;}
+.ssc-title{font-size:15px;font-weight:700;}
+.ssc-sub{font-size:12px;color:var(--c-text-2);margin-top:2px;}
+.ssc-progress-bar-wrap{background:var(--c-surface-2);border-radius:99px;height:6px;overflow:hidden;margin-bottom:8px;}
+.ssc-progress-bar{height:100%;border-radius:99px;transition:width 0.5s ease;}
+.ssc-progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--c-text-2);}
+
+/* SECTION VIEW */
+.section-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+.section-title-area{display:flex;align-items:center;gap:14px;}
+.section-icon-lg{width:48px;height:48px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.section-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+.section-subtitle{font-size:13px;color:var(--c-text-2);margin-top:3px;}
+.section-overall-progress{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:20px;}
+.sop-ring{position:relative;width:60px;height:60px;flex-shrink:0;}
+.sop-ring svg{width:60px;height:60px;transform:rotate(-90deg);}
+.sop-ring-bg{fill:none;stroke:var(--c-surface-2);stroke-width:5;}
+.sop-ring-fill{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 0.5s ease;}
+.sop-ring-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;}
+.sop-info{flex:1;}
+.sop-info h3{font-size:14px;font-weight:600;margin-bottom:4px;}
+.sop-info p{font-size:13px;color:var(--c-text-2);}
+
+/* FILTER BAR */
+.topic-filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.filter-search{position:relative;flex:1;min-width:180px;}
+.filter-search input{width:100%;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:8px 12px 8px 34px;font-size:13px;color:var(--c-text);outline:none;transition:border-color var(--transition);}
+.filter-search input:focus{border-color:var(--c-accent);}
+.filter-search input::placeholder{color:var(--c-text-3);}
+.filter-search .fi{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--c-text-3);font-size:15px;}
+.filter-btn{padding:7px 14px;border:1px solid var(--c-border);border-radius:var(--r-md);font-size:12.5px;font-weight:500;color:var(--c-text-2);background:var(--c-surface);transition:all var(--transition);white-space:nowrap;}
+.filter-btn:hover{border-color:var(--c-border-hover);color:var(--c-text);}
+.filter-btn.active{border-color:var(--c-accent);color:var(--c-accent);background:var(--c-accent-dim);}
+.sort-select{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:7px 12px;font-size:12.5px;color:var(--c-text-2);outline:none;cursor:pointer;}
+.sort-select:focus{border-color:var(--c-accent);}
+
+/* TOPIC CARDS */
+.topics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.topic-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:18px 20px;cursor:pointer;transition:border-color var(--transition),transform var(--transition),box-shadow var(--transition);position:relative;overflow:hidden;}
+.topic-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r-lg) var(--r-lg) 0 0;}
+.topic-card.status-completed::before{background:var(--c-green);}
+.topic-card.status-in_progress::before{background:var(--c-accent);}
+.topic-card.status-not_started::before{background:var(--c-surface-2);}
+.topic-card.status-archived::before{background:var(--c-text-3);}
+.topic-card:hover{border-color:var(--c-border-hover);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.tc-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.tc-name{font-size:15px;font-weight:700;line-height:1.3;}
+.tc-status-badge{font-size:10px;font-weight:600;letter-spacing:0.5px;padding:3px 8px;border-radius:99px;text-transform:uppercase;white-space:nowrap;margin-left:8px;flex-shrink:0;}
+.badge-completed{background:var(--c-green-dim);color:var(--c-green);}
+.badge-in_progress{background:var(--c-accent-dim);color:var(--c-accent);}
+.badge-not_started{background:var(--c-surface-2);color:var(--c-text-3);}
+.badge-archived{background:rgba(255,255,255,0.05);color:var(--c-text-3);}
+.tc-description{font-size:12.5px;color:var(--c-text-2);margin-bottom:14px;line-height:1.5;min-height:20px;}
+.tc-progress-wrap{margin-bottom:12px;}
+.tc-progress-bar-bg{background:var(--c-surface-2);border-radius:99px;height:5px;overflow:hidden;margin-bottom:5px;}
+.tc-progress-bar{height:100%;border-radius:99px;transition:width 0.4s ease;}
+.tc-progress-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--c-text-3);}
+.tc-meta{display:flex;gap:12px;font-size:11.5px;color:var(--c-text-3);border-top:1px solid var(--c-border);padding-top:10px;margin-top:4px;}
+.tc-meta-item{display:flex;align-items:center;gap:4px;}
+.tc-actions{position:absolute;top:12px;right:12px;display:flex;gap:4px;opacity:0;transition:opacity var(--transition);}
+.topic-card:hover .tc-actions{opacity:1;}
+.tc-action-btn{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--c-text-3);background:var(--c-surface-2);transition:all var(--transition);}
+.tc-action-btn:hover{color:var(--c-text);background:#2a2f3e;}
+.tc-action-btn.danger:hover{color:var(--c-red);background:var(--c-red-dim);}
+.add-topic-card{background:transparent;border:2px dashed var(--c-border);border-radius:var(--r-lg);padding:24px 20px;cursor:pointer;transition:border-color var(--transition),background var(--transition);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px;gap:8px;color:var(--c-text-3);text-align:center;}
+.add-topic-card:hover{border-color:var(--c-accent);background:var(--c-accent-dim);color:var(--c-accent);}
+.add-topic-card .plus{font-size:26px;}
+.add-topic-card span{font-size:13px;font-weight:500;}
+
+/* TOPIC DETAIL */
+.topic-detail-header{display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+.back-btn{width:34px;height:34px;border-radius:var(--r-md);background:var(--c-surface);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;color:var(--c-text-2);font-size:16px;transition:all var(--transition);cursor:pointer;}
+.back-btn:hover{border-color:var(--c-border-hover);color:var(--c-text);}
+.topic-detail-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+.topic-detail-section{font-size:13px;color:var(--c-text-2);margin-top:3px;}
+.topic-detail-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+
+/* TABS */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--c-border);margin-bottom:24px;}
+.tab-btn{padding:9px 18px;font-size:13.5px;font-weight:500;color:var(--c-text-2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color var(--transition),border-color var(--transition);cursor:pointer;}
+.tab-btn:hover{color:var(--c-text);}
+.tab-btn.active{color:var(--c-accent);border-bottom-color:var(--c-accent);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* PROGRESS CONTROL */
+.progress-control-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:20px 24px;margin-bottom:20px;}
+.progress-control-card h3{font-size:14px;font-weight:600;margin-bottom:14px;}
+.progress-slider-wrap{display:flex;align-items:center;gap:14px;}
+.progress-slider{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:var(--c-surface-2);outline:none;cursor:pointer;}
+.progress-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:var(--c-accent);cursor:pointer;box-shadow:0 0 0 3px var(--c-accent-dim);transition:box-shadow var(--transition);}
+.progress-slider::-webkit-slider-thumb:hover{box-shadow:0 0 0 6px var(--c-accent-dim);}
+.progress-number-input{width:60px;text-align:center;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-sm);padding:5px 8px;font-size:14px;font-weight:700;color:var(--c-text);outline:none;}
+.progress-number-input:focus{border-color:var(--c-accent);}
+.status-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.status-btn{padding:7px 16px;border-radius:var(--r-md);font-size:13px;font-weight:500;border:1px solid var(--c-border);background:var(--c-surface-2);color:var(--c-text-2);transition:all var(--transition);cursor:pointer;}
+.status-btn:hover{border-color:var(--c-border-hover);color:var(--c-text);}
+.status-btn.active-completed{border-color:var(--c-green);background:var(--c-green-dim);color:var(--c-green);}
+.status-btn.active-in_progress{border-color:var(--c-accent);background:var(--c-accent-dim);color:var(--c-accent);}
+.status-btn.active-not_started{border-color:var(--c-text-3);background:rgba(255,255,255,0.03);color:var(--c-text-3);}
+
+/* RESOURCES */
+.resource-groups{display:flex;flex-direction:column;gap:20px;}
+.resource-group{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);overflow:hidden;}
+.rg-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--c-border);background:rgba(255,255,255,0.02);}
+.rg-title{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.rg-add-btn{padding:5px 12px;border-radius:var(--r-sm);font-size:12px;font-weight:500;background:var(--c-accent-dim);color:var(--c-accent);border:1px solid rgba(79,142,247,0.25);transition:all var(--transition);cursor:pointer;}
+.rg-add-btn:hover{background:var(--c-accent);color:#fff;}
+.rg-items{padding:12px 18px;display:flex;flex-direction:column;gap:8px;}
+.rg-empty{font-size:12.5px;color:var(--c-text-3);padding:12px 18px;}
+.resource-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--c-surface-2);border-radius:var(--r-sm);border:1px solid var(--c-border);font-size:13px;}
+.resource-item-icon{font-size:16px;flex-shrink:0;}
+.resource-item-content{flex:1;min-width:0;}
+.resource-item-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.resource-item-meta{font-size:11px;color:var(--c-text-3);margin-top:2px;}
+.resource-item-del{font-size:15px;color:var(--c-text-3);cursor:pointer;padding:2px 4px;border-radius:4px;transition:color var(--transition),background var(--transition);}
+.resource-item-del:hover{color:var(--c-red);background:var(--c-red-dim);}
+
+/* FILE UPLOAD AREA */
+.upload-drop-area{border:2px dashed var(--c-border);border-radius:var(--r-md);padding:24px;text-align:center;cursor:pointer;transition:all var(--transition);margin-bottom:10px;}
+.upload-drop-area:hover,.upload-drop-area.dragover{border-color:var(--c-accent);background:var(--c-accent-dim);}
+.upload-drop-area input[type=file]{display:none;}
+.upload-drop-area p{font-size:13px;color:var(--c-text-3);margin-top:6px;}
+.upload-progress-bar{height:4px;background:var(--c-accent);border-radius:99px;transition:width 0.3s ease;margin-top:8px;}
+
+/* PHOTO VIEWER */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:12px 18px;}
+.photo-thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);cursor:pointer;border:2px solid transparent;transition:border-color var(--transition),transform var(--transition);}
+.photo-thumb:hover{border-color:var(--c-accent);transform:scale(1.03);}
+.photo-item-wrap{position:relative;}
+.photo-del-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity var(--transition);}
+.photo-item-wrap:hover .photo-del-btn{opacity:1;}
+
+/* LIGHTBOX */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:600;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#lightbox.open{display:flex;}
+#lightbox img{max-width:90vw;max-height:80vh;object-fit:contain;border-radius:var(--r-md);}
+#lightbox-close{position:absolute;top:20px;right:24px;font-size:28px;color:#fff;cursor:pointer;background:rgba(255,255,255,0.1);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+#lightbox-caption{color:rgba(255,255,255,0.7);font-size:13px;}
+
+/* NOTES */
+.note-textarea{width:100%;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-md);padding:12px 14px;font-size:13.5px;line-height:1.6;color:var(--c-text);resize:vertical;min-height:140px;outline:none;transition:border-color var(--transition);font-family:inherit;}
+.note-textarea:focus{border-color:var(--c-accent);}
+.note-textarea::placeholder{color:var(--c-text-3);}
+.note-save-btn{margin-top:8px;}
+
+/* PRACTICE */
+.practice-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--c-surface-2);border-radius:var(--r-sm);border:1px solid var(--c-border);}
+.practice-item-num{width:22px;height:22px;border-radius:50%;background:var(--c-accent-dim);color:var(--c-accent);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.practice-item-text{flex:1;font-size:13px;line-height:1.5;}
+.practice-item-diff{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;margin-left:6px;flex-shrink:0;}
+.diff-Easy{background:var(--c-green-dim);color:var(--c-green);}
+.diff-Medium{background:var(--c-yellow-dim);color:var(--c-yellow);}
+.diff-Hard{background:var(--c-red-dim);color:var(--c-red);}
+.practice-item-del{cursor:pointer;color:var(--c-text-3);font-size:14px;padding:2px;}
+.practice-item-del:hover{color:var(--c-red);}
+
+/* DAILY RECORDS */
+.daily-record-item{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px;}
+.dri-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.dri-date{font-size:13px;font-weight:600;}
+.dri-status{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;}
+.dri-notes{font-size:13px;color:var(--c-text-2);line-height:1.5;margin-top:6px;}
+.dri-resources{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.dri-res-chip{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--c-surface-2);border:1px solid var(--c-border);color:var(--c-text-2);}
+
+/* BOOK EXTRAS */
+.book-stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-bottom:20px;}
+.book-stat{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:12px 14px;}
+.book-stat-label{font-size:11px;color:var(--c-text-3);margin-bottom:4px;}
+.book-stat-val{font-size:20px;font-weight:700;}
+
+/* WORKOUT EXTRAS */
+.workout-field{flex:1;min-width:110px;}
+.workout-field label{font-size:11.5px;color:var(--c-text-3);display:block;margin-bottom:5px;}
+.workout-field input,.workout-field select{width:100%;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-sm);padding:7px 10px;font-size:14px;font-weight:600;color:var(--c-text);outline:none;transition:border-color var(--transition);font-family:inherit;}
+.workout-field input:focus,.workout-field select:focus{border-color:var(--c-accent);}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s ease;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-xl);padding:28px 30px;width:90%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);transform:translateY(12px) scale(0.98);transition:transform 0.2s ease;}
+.modal-overlay.open .modal{transform:translateY(0) scale(1);}
+.modal-wide{max-width:640px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.modal-title{font-size:18px;font-weight:700;}
+.modal-close{width:30px;height:30px;border-radius:8px;background:var(--c-surface-2);border:1px solid var(--c-border);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--c-text-2);cursor:pointer;transition:all var(--transition);}
+.modal-close:hover{color:var(--c-red);border-color:var(--c-red);}
+
+/* FORM */
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:12.5px;font-weight:600;color:var(--c-text-2);margin-bottom:7px;text-transform:uppercase;letter-spacing:0.5px;}
+.form-control{width:100%;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-md);padding:9px 13px;font-size:14px;color:var(--c-text);outline:none;transition:border-color var(--transition);}
+.form-control:focus{border-color:var(--c-accent);}
+.form-control::placeholder{color:var(--c-text-3);}
+textarea.form-control{resize:vertical;min-height:80px;line-height:1.5;}
+select.form-control{cursor:pointer;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;}
+
+/* BUTTONS */
+.btn{padding:9px 20px;border-radius:var(--r-md);font-size:14px;font-weight:600;cursor:pointer;transition:all var(--transition);display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--c-accent);color:#fff;border:1px solid transparent;}
+.btn-primary:hover{background:var(--c-accent-hover);}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-secondary{background:var(--c-surface-2);color:var(--c-text-2);border:1px solid var(--c-border);}
+.btn-secondary:hover{border-color:var(--c-border-hover);color:var(--c-text);}
+.btn-danger{background:var(--c-red-dim);color:var(--c-red);border:1px solid rgba(248,113,113,0.2);}
+.btn-danger:hover{background:var(--c-red);color:#fff;}
+.btn-sm{padding:6px 14px;font-size:12.5px;}
+.btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:var(--r-md);}
+
+/* SESSION MODAL */
+.session-topic-list{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;}
+.session-topic-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-md);background:var(--c-surface-2);border:1px solid var(--c-border);cursor:pointer;transition:border-color var(--transition);}
+.session-topic-check:hover{border-color:var(--c-border-hover);}
+.session-topic-check.checked{border-color:var(--c-accent);background:var(--c-accent-dim);}
+.stc-checkbox{width:18px;height:18px;border-radius:5px;border:2px solid var(--c-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;transition:all var(--transition);}
+.session-topic-check.checked .stc-checkbox{border-color:var(--c-accent);background:var(--c-accent);color:#fff;}
+.stc-name{font-size:13.5px;font-weight:500;}
+
+/* TOAST */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:12px 18px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow-md);display:flex;align-items:center;gap:10px;pointer-events:all;animation:toastIn 0.25s ease,toastOut 0.25s ease forwards;animation-delay:0s,2.7s;}
+.toast.success{border-left:3px solid var(--c-green);}
+.toast.error{border-left:3px solid var(--c-red);}
+.toast.info{border-left:3px solid var(--c-accent);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{from{opacity:1;}to{opacity:0;transform:translateX(20px);}}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:48px 24px;color:var(--c-text-3);}
+.empty-state-icon{font-size:40px;margin-bottom:12px;}
+.empty-state h3{font-size:15px;font-weight:600;color:var(--c-text-2);margin-bottom:6px;}
+.empty-state p{font-size:13px;line-height:1.6;}
+.confirm-msg{font-size:14px;color:var(--c-text-2);line-height:1.6;margin-bottom:4px;}
+
+@media(max-width:768px){
+  :root{--c-sidebar-w:220px;}
+  #content-area{padding:18px 16px 32px;}
+  .topics-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .dash-sections-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div style="color:var(--c-text-2);font-size:14px">Connecting to StudyTracker…</div>
+</div>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">📚</div>
+      <div class="sidebar-logo-text">Study<span>Tracker</span></div>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <div class="nav-item active" data-view="dashboard" onclick="App.navigate('dashboard')">
+        <span class="nav-icon">🏠</span><span class="nav-text">Dashboard</span>
+      </div>
+      <div class="nav-item" data-view="daily-log" onclick="App.navigate('daily-log')">
+        <span class="nav-icon">📅</span><span class="nav-text">Daily Log</span>
+      </div>
+      <div class="nav-section-label">Sections</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="sidebar-toggle-btn" onclick="App.toggleSidebar()">☰</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <div class="topbar-breadcrumb" id="breadcrumb"><span>StudyTracker</span></div>
+      <div class="topbar-actions">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="global-search-input" placeholder="Search topics…" autocomplete="off">
+          <div id="global-search-results"></div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="App.openDailySessionModal()">+ Log Session</button>
+      </div>
+    </div>
+
+    <div id="content-area">
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="dash-greeting">
+          <h1>📚 StudyTracker</h1>
+          <p id="dash-subtitle">Your personal learning command center</p>
+        </div>
+        <div class="dash-stats-grid" id="dash-stats-grid"></div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:14px">All Sections</div>
+        <div class="dash-sections-grid" id="dash-sections-grid"></div>
+      </div>
+
+      <!-- SECTION VIEW -->
+      <div class="view" id="view-section">
+        <div class="section-header">
+          <div class="section-title-area">
+            <div class="section-icon-lg" id="section-icon-lg"></div>
+            <div>
+              <div class="section-title" id="section-title-text"></div>
+              <div class="section-subtitle" id="section-subtitle-text"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="App.openAddTopicModal()">+ Add Topic</button>
+        </div>
+        <div class="section-overall-progress" id="section-overall-progress"></div>
+        <div class="topic-filter-bar">
+          <div class="filter-search"><span class="fi">🔍</span><input type="text" id="topic-filter-input" placeholder="Filter topics…" oninput="App.filterTopics()"></div>
+          <button class="filter-btn active" data-filter="all" onclick="App.setFilter('all',this)">All</button>
+          <button class="filter-btn" data-filter="not_started" onclick="App.setFilter('not_started',this)">Not Started</button>
+          <button class="filter-btn" data-filter="in_progress" onclick="App.setFilter('in_progress',this)">In Progress</button>
+          <button class="filter-btn" data-filter="completed" onclick="App.setFilter('completed',this)">Completed</button>
+          <button class="filter-btn" data-filter="archived" onclick="App.setFilter('archived',this)">Archived</button>
+          <select class="sort-select" id="sort-select" onchange="App.filterTopics()">
+            <option value="recent">Recently Accessed</option>
+            <option value="name">Name A–Z</option>
+            <option value="progress_desc">Progress ↓</option>
+            <option value="progress_asc">Progress ↑</option>
+            <option value="priority">Priority</option>
+          </select>
+        </div>
+        <div class="topics-grid" id="topics-grid"></div>
+      </div>
+
+      <!-- TOPIC DETAIL -->
+      <div class="view" id="view-topic">
+        <div class="topic-detail-header">
+          <button class="back-btn" onclick="App.goBackToSection()">←</button>
+          <div>
+            <div class="topic-detail-title" id="topic-detail-title"></div>
+            <div class="topic-detail-section" id="topic-detail-section"></div>
+          </div>
+          <div class="topic-detail-actions">
+            <button class="btn btn-sm btn-secondary" onclick="App.openEditTopicModal()">✏️ Edit</button>
+            <button class="btn btn-sm btn-secondary" onclick="App.openDailySessionModalForTopic()">+ Log Session</button>
+            <button class="btn btn-sm btn-danger" onclick="App.deleteCurrentTopic()">Delete</button>
+          </div>
+        </div>
+        <div class="tabs" id="topic-tabs">
+          <button class="tab-btn active" data-tab="overview" onclick="App.switchTab('overview',this)">Overview</button>
+          <button class="tab-btn" data-tab="resources" onclick="App.switchTab('resources',this)">Resources</button>
+          <button class="tab-btn" data-tab="daily-records" onclick="App.switchTab('daily-records',this)">Daily Records</button>
+          <button class="tab-btn" data-tab="history" onclick="App.switchTab('history',this)">History</button>
+        </div>
+        <div class="tab-content active" id="tab-overview"></div>
+        <div class="tab-content" id="tab-resources"></div>
+        <div class="tab-content" id="tab-daily-records"></div>
+        <div class="tab-content" id="tab-history"></div>
+      </div>
+
+      <!-- DAILY LOG -->
+      <div class="view" id="view-daily-log">
+        <div style="margin-bottom:24px">
+          <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.4px">Daily Log</h1>
+          <p style="font-size:13px;color:var(--c-text-2);margin-top:4px">Track what you studied each day</p>
+        </div>
+        <div id="daily-log-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-topic">
+  <div class="modal"><div class="modal-header"><div class="modal-title" id="modal-topic-title">Add Topic</div><button class="modal-close" onclick="App.closeModal('modal-topic')">✕</button></div><div id="modal-topic-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-resource">
+  <div class="modal"><div class="modal-header"><div class="modal-title">Add Resource</div><button class="modal-close" onclick="App.closeModal('modal-resource')">✕</button></div><div id="modal-resource-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-session">
+  <div class="modal modal-wide"><div class="modal-header"><div class="modal-title">Log Study Session</div><button class="modal-close" onclick="App.closeModal('modal-session')">✕</button></div><div id="modal-session-body"></div></div>
+</div>
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:420px"><div class="modal-header"><div class="modal-title" id="confirm-title">Confirm</div><button class="modal-close" onclick="App.closeModal('modal-confirm')">✕</button></div><p class="confirm-msg" id="confirm-msg"></p><div class="form-actions"><button class="btn btn-secondary" onclick="App.closeModal('modal-confirm')">Cancel</button><button class="btn btn-danger" id="confirm-ok-btn">Confirm</button></div></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox">
+  <div id="lightbox-close" onclick="App.closeLightbox()">✕</div>
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-caption"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<script>
+/* ==========================================
+   API CLIENT
+   ========================================== */
+const api = {
+  base: '/api',
+  async get(path) {
+    const r = await fetch(this.base + path);
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    return r.json();
+  },
+  async post(path, body) {
+    const r = await fetch(this.base + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    return r.json();
+  },
+  async patch(path, body) {
+    const r = await fetch(this.base + path, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    return r.json();
+  },
+  async del(path) {
+    const r = await fetch(this.base + path, { method:'DELETE' });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    return r.json();
+  },
+  async uploadFile(topicId, file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('topicId', topicId);
+    const r = await fetch(this.base + '/resources/upload', { method:'POST', body: fd });
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    return r.json();
+  }
+};
+
+/* ==========================================
+   STATE
+   ========================================== */
+const State = {
+  sections: [],     // array of {id, name, icon, color, description, type, topics:[]}
+  logs: [],
+  currentSectionId: null,
+  currentTopicId: null,
+  currentFilter: 'all',
+
+  getSection(id) { return this.sections.find(s => s.id === id); },
+  getTopic(sectionId, topicId) {
+    const sec = this.getSection(sectionId);
+    return sec ? sec.topics.find(t => t._id === topicId) : null;
+  },
+  topicProgress(topic, sec) {
+    if (sec && sec.type === 'books') {
+      return topic.totalPages > 0 ? Math.round((topic.currentPage / topic.totalPages) * 100) : topic.progress;
+    }
+    return topic.progress || 0;
+  },
+  sectionProgress(sectionId) {
+    const sec = this.getSection(sectionId);
+    if (!sec || !sec.topics.length) return 0;
+    const active = sec.topics.filter(t => t.status !== 'archived');
+    if (!active.length) return 0;
+    return Math.round(active.reduce((a, t) => a + this.topicProgress(t, sec), 0) / active.length);
+  },
+  searchTopics(q) {
+    if (!q.trim()) return [];
+    const ql = q.toLowerCase();
+    const results = [];
+    this.sections.forEach(sec => {
+      (sec.topics||[]).forEach(t => {
+        if (t.name.toLowerCase().includes(ql) || (t.description||'').toLowerCase().includes(ql)) {
+          results.push({ section: sec, topic: t });
+        }
+      });
+    });
+    return results;
+  }
+};
+
+/* ==========================================
+   APP
+   ========================================== */
+const App = {
+  pendingConfirmCallback: null,
+  _editingTopicId: null,
+  _editingSectionId: null,
+  _resTopicId: null,
+  _resKey: null,
+  _sessionPreSection: null,
+  _sessionPreTopic: null,
+
+  async init() {
+    try {
+      // Seed defaults if first time, then load data
+      await api.post('/sections/seed', {});
+      const data = await api.get('/sections');
+      State.sections = data.sections;
+      State.logs = await api.get('/logs');
+
+      document.getElementById('loading-overlay').classList.add('hidden');
+      this.buildSidebarSections();
+      this.renderDashboard();
+      this.updateDashDate();
+      this.setupSearch();
+    } catch(err) {
+      document.getElementById('loading-overlay').innerHTML = `<div style="color:var(--c-red);font-size:15px;text-align:center;padding:24px">❌ Cannot connect to server.<br><span style="font-size:13px;color:var(--c-text-3)">${err.message}</span></div>`;
+    }
+  },
+
+  updateDashDate() {
+    const el = document.getElementById('dash-subtitle');
+    if (el) el.textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  },
+
+  buildSidebarSections() {
+    const nav = document.getElementById('sidebar-nav');
+    nav.querySelectorAll('.nav-item[data-section]').forEach(e => e.remove());
+    State.sections.forEach(sec => {
+      const prog = State.sectionProgress(sec.id);
+      const el = document.createElement('div');
+      el.className = 'nav-item'; el.dataset.section = sec.id;
+      el.innerHTML = `<span class="nav-icon">${sec.icon}</span><span class="nav-text">${sec.name}</span><span class="nav-badge">${prog}%</span>`;
+      el.onclick = () => this.navigate('section', sec.id);
+      nav.appendChild(el);
+    });
+  },
+
+  navigate(view, sectionId, topicId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (view === 'dashboard') {
+      document.getElementById('view-dashboard').classList.add('active');
+      document.querySelector('.nav-item[data-view="dashboard"]').classList.add('active');
+      this.setBreadcrumb(['Dashboard']);
+      this.renderDashboard();
+    } else if (view === 'section') {
+      State.currentSectionId = sectionId;
+      document.getElementById('view-section').classList.add('active');
+      const ni = document.querySelector(`.nav-item[data-section="${sectionId}"]`);
+      if (ni) ni.classList.add('active');
+      this.renderSection();
+    } else if (view === 'topic') {
+      State.currentSectionId = sectionId;
+      State.currentTopicId = topicId;
+      document.getElementById('view-topic').classList.add('active');
+      const ni = document.querySelector(`.nav-item[data-section="${sectionId}"]`);
+      if (ni) ni.classList.add('active');
+      this.renderTopicDetail();
+    } else if (view === 'daily-log') {
+      document.getElementById('view-daily-log').classList.add('active');
+      document.querySelector('.nav-item[data-view="daily-log"]').classList.add('active');
+      this.setBreadcrumb(['Daily Log']);
+      this.renderDailyLog();
+    }
+  },
+
+  goBackToSection() { this.navigate('section', State.currentSectionId); },
+  toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); },
+
+  setBreadcrumb(parts) {
+    document.getElementById('breadcrumb').innerHTML = parts.map((p,i) =>
+      i < parts.length - 1 ? `<span>${p}</span><span class="crumb-sep">›</span>` : `<span class="crumb-current">${p}</span>`
+    ).join('');
+  },
+
+  /* ---------- DASHBOARD ---------- */
+  renderDashboard() {
+    const totalTopics = State.sections.reduce((a,s) => a+(s.topics||[]).length, 0);
+    const completedTopics = State.sections.reduce((a,s) => a+(s.topics||[]).filter(t=>t.status==='completed').length, 0);
+    const inProgress = State.sections.reduce((a,s) => a+(s.topics||[]).filter(t=>t.status==='in_progress').length, 0);
+    const overallProg = State.sections.length ? Math.round(State.sections.reduce((a,s)=>a+State.sectionProgress(s.id),0)/State.sections.length) : 0;
+    document.getElementById('dash-stats-grid').innerHTML = `
+      <div class="stat-card"><div class="stat-card-label">Overall Progress</div><div class="stat-card-value" style="color:var(--c-accent)">${overallProg}%</div><div class="stat-card-sub">Across all sections</div></div>
+      <div class="stat-card"><div class="stat-card-label">Total Topics</div><div class="stat-card-value">${totalTopics}</div><div class="stat-card-sub">Across ${State.sections.length} sections</div></div>
+      <div class="stat-card"><div class="stat-card-label">Completed</div><div class="stat-card-value" style="color:var(--c-green)">${completedTopics}</div><div class="stat-card-sub">Topics finished</div></div>
+      <div class="stat-card"><div class="stat-card-label">In Progress</div><div class="stat-card-value" style="color:var(--c-yellow)">${inProgress}</div><div class="stat-card-sub">Topics active</div></div>
+      <div class="stat-card"><div class="stat-card-label">Study Sessions</div><div class="stat-card-value" style="color:var(--c-purple)">${State.logs.length}</div><div class="stat-card-sub">Logged sessions</div></div>`;
+    document.getElementById('dash-sections-grid').innerHTML = State.sections.map(sec => {
+      const prog = State.sectionProgress(sec.id);
+      const active = (sec.topics||[]).filter(t=>t.status!=='archived').length;
+      const done = (sec.topics||[]).filter(t=>t.status==='completed').length;
+      return `<div class="section-summary-card" onclick="App.navigate('section','${sec.id}')">
+        <div class="ssc-header"><div class="ssc-icon" style="background:${sec.color}22">${sec.icon}</div><div><div class="ssc-title">${sec.name}</div><div class="ssc-sub">${active} topics · ${done} completed</div></div></div>
+        <div class="ssc-progress-bar-wrap"><div class="ssc-progress-bar" style="width:${prog}%;background:${sec.color}"></div></div>
+        <div class="ssc-progress-label"><span>Progress</span><span>${prog}%</span></div>
+      </div>`;
+    }).join('');
+  },
+
+  /* ---------- SECTION ---------- */
+  renderSection() {
+    const sec = State.getSection(State.currentSectionId);
+    if (!sec) return;
+    this.setBreadcrumb([sec.name]);
+    const iconEl = document.getElementById('section-icon-lg');
+    iconEl.innerHTML = `<span style="font-size:26px">${sec.icon}</span>`;
+    iconEl.style.background = sec.color + '22';
+    document.getElementById('section-title-text').textContent = sec.name;
+    document.getElementById('section-subtitle-text').textContent = sec.description;
+    this.renderSectionProgress();
+    this.filterTopics();
+  },
+
+  renderSectionProgress() {
+    const sec = State.getSection(State.currentSectionId);
+    if (!sec) return;
+    const prog = State.sectionProgress(State.currentSectionId);
+    const r=26, circ=2*Math.PI*r, offset=circ-(prog/100)*circ;
+    document.getElementById('section-overall-progress').innerHTML = `
+      <div class="sop-ring"><svg viewBox="0 0 60 60"><circle class="sop-ring-bg" cx="30" cy="30" r="${r}"/><circle class="sop-ring-fill" cx="30" cy="30" r="${r}" stroke="${sec.color}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg><div class="sop-ring-label" style="color:${sec.color}">${prog}%</div></div>
+      <div class="sop-info"><h3>Overall ${sec.name} Progress</h3><p>${(sec.topics||[]).filter(t=>t.status==='completed').length} completed · ${(sec.topics||[]).filter(t=>t.status==='in_progress').length} in progress · ${(sec.topics||[]).filter(t=>t.status==='not_started').length} not started</p></div>`;
+  },
+
+  filterTopics() {
+    const sec = State.getSection(State.currentSectionId);
+    if (!sec) return;
+    const query = (document.getElementById('topic-filter-input').value||'').toLowerCase();
+    const sortVal = document.getElementById('sort-select').value;
+    let topics = (sec.topics||[]).filter(t => {
+      if (State.currentFilter !== 'all' && t.status !== State.currentFilter) return false;
+      if (query && !t.name.toLowerCase().includes(query) && !(t.description||'').toLowerCase().includes(query)) return false;
+      return true;
+    });
+    topics = [...topics].sort((a,b) => {
+      if (sortVal==='name') return a.name.localeCompare(b.name);
+      if (sortVal==='progress_desc') return State.topicProgress(b,sec)-State.topicProgress(a,sec);
+      if (sortVal==='progress_asc') return State.topicProgress(a,sec)-State.topicProgress(b,sec);
+      if (sortVal==='priority') { const pm={high:0,medium:1,low:2}; return (pm[a.priority]||1)-(pm[b.priority]||1); }
+      const la=a.lastAccessed?new Date(a.lastAccessed):new Date(a.createdAt);
+      const lb=b.lastAccessed?new Date(b.lastAccessed):new Date(b.createdAt);
+      return lb-la;
+    });
+    document.getElementById('topics-grid').innerHTML =
+      topics.map(t => this.renderTopicCard(t, sec)).join('') +
+      `<div class="add-topic-card" onclick="App.openAddTopicModal()"><div class="plus">＋</div><span>Add New Topic</span></div>`;
+  },
+
+  setFilter(val, btn) {
+    State.currentFilter = val;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    this.filterTopics();
+  },
+
+  renderTopicCard(topic, sec) {
+    const prog = State.topicProgress(topic, sec);
+    const statusLabel = {completed:'Completed',in_progress:'In Progress',not_started:'Not Started',archived:'Archived'}[topic.status]||topic.status;
+    const progColor = prog>=100?'var(--c-green)':prog>0?'var(--c-accent)':'var(--c-text-3)';
+    let extras = '';
+    if (sec.type==='books') extras = `<div style="font-size:12px;color:var(--c-text-2);margin-bottom:10px">📝 ${topic.author||'Unknown Author'}</div><div style="font-size:11.5px;color:var(--c-text-3)">Page ${topic.currentPage||0} of ${topic.totalPages||0}</div>`;
+    else if (sec.type==='workout') { const d=topic.workoutType==='duration'?`Duration · ${topic.defaultDuration||'–'}`:`${topic.defaultReps||0} reps × ${topic.defaultSets||0} sets`; extras=`<div style="font-size:12px;color:var(--c-text-2);margin-bottom:10px">🏋️ ${d}</div>`; }
+    return `<div class="topic-card status-${topic.status}" onclick="App.openTopic('${sec.id}','${topic._id}')">
+      <div class="tc-actions" onclick="event.stopPropagation()">
+        <button class="tc-action-btn" onclick="App.openEditTopicModalFor('${sec.id}','${topic._id}')" title="Edit">✏️</button>
+        <button class="tc-action-btn" onclick="App.archiveTopic('${sec.id}','${topic._id}')" title="Archive">📦</button>
+        <button class="tc-action-btn danger" onclick="App.confirmDeleteTopic('${sec.id}','${topic._id}')" title="Delete">🗑</button>
+      </div>
+      <div class="tc-header"><div class="tc-name">${topic.name}</div><div class="tc-status-badge badge-${topic.status}">${statusLabel}</div></div>
+      <div class="tc-description">${topic.description||'<span style="color:var(--c-text-3);font-style:italic">No description</span>'}</div>
+      ${extras}
+      <div class="tc-progress-wrap"><div class="tc-progress-bar-bg"><div class="tc-progress-bar" style="width:${prog}%;background:${progColor}"></div></div><div class="tc-progress-label"><span>Progress</span><span style="color:${progColor};font-weight:600">${prog}%</span></div></div>
+      <div class="tc-meta"><div class="tc-meta-item">🎯 ${topic.priority||'medium'}</div><div class="tc-meta-item">📋 ${(topic.dailyRecords||[]).length} sessions</div>${topic.targetDate?`<div class="tc-meta-item">📅 ${topic.targetDate}</div>`:''}</div>
+    </div>`;
+  },
+
+  async openTopic(sectionId, topicId) {
+    // Refresh topic from server
+    try {
+      const freshTopic = await api.get(`/topics/${topicId}`);
+      const sec = State.getSection(sectionId);
+      if (sec) {
+        const idx = sec.topics.findIndex(t => t._id === topicId);
+        if (idx >= 0) sec.topics[idx] = freshTopic; else sec.topics.push(freshTopic);
+      }
+    } catch(e) {}
+    // Update lastAccessed
+    try { await api.patch(`/topics/${topicId}`, { lastAccessed: new Date().toISOString() }); } catch(e) {}
+    this.navigate('topic', sectionId, topicId);
+  },
+
+  /* ---------- TOPIC DETAIL ---------- */
+  renderTopicDetail() {
+    const sec = State.getSection(State.currentSectionId);
+    const topic = State.getTopic(State.currentSectionId, State.currentTopicId);
+    if (!sec || !topic) return;
+    this.setBreadcrumb([sec.name, topic.name]);
+    document.getElementById('topic-detail-title').textContent = topic.name;
+    document.getElementById('topic-detail-section').textContent = `${sec.icon} ${sec.name}`;
+    this.switchTab('overview', document.querySelector('.tab-btn[data-tab="overview"]'));
+    this.renderTopicOverview(topic, sec);
+    this.renderTopicResources(topic, sec);
+    this.renderTopicDailyRecords(topic);
+    this.renderTopicHistory(topic);
+  },
+
+  switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const el = document.getElementById(`tab-${tabName}`);
+    if (el) el.classList.add('active');
+  },
+
+  renderTopicOverview(topic, sec) {
+    const prog = State.topicProgress(topic, sec);
+    const progColor = prog>=100?'var(--c-green)':prog>0?'var(--c-accent)':'var(--c-text-3)';
+    let html = '';
+
+    if (sec.type==='books') {
+      html = `<div class="progress-control-card">
+        <h3>📖 Reading Progress</h3>
+        <div class="book-stats-row">
+          <div class="book-stat"><div class="book-stat-label">Author</div><div class="book-stat-val" style="font-size:15px">${topic.author||'—'}</div></div>
+          <div class="book-stat"><div class="book-stat-label">Current Page</div><div class="book-stat-val" style="color:var(--c-accent)">${topic.currentPage||0}</div></div>
+          <div class="book-stat"><div class="book-stat-label">Total Pages</div><div class="book-stat-val">${topic.totalPages||0}</div></div>
+          <div class="book-stat"><div class="book-stat-label">% Complete</div><div class="book-stat-val" style="color:${progColor}">${prog}%</div></div>
+        </div>
+        <div style="height:8px;border-radius:99px;overflow:hidden;background:var(--c-surface-2);margin-bottom:14px"><div style="height:100%;border-radius:99px;background:${progColor};width:${prog}%;transition:width 0.5s ease"></div></div>
+        <div class="form-row">
+          <div class="form-group"><label>Current Page</label><input type="number" class="form-control" id="ov-curpage" value="${topic.currentPage||0}" min="0" style="font-size:16px;font-weight:700"></div>
+          <div class="form-group"><label>Total Pages</label><input type="number" class="form-control" id="ov-totpages" value="${topic.totalPages||0}" min="1" style="font-size:16px;font-weight:700"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Start Date</label><input type="date" class="form-control" id="ov-start" value="${topic.startDate||''}"></div>
+          <div class="form-group"><label>Target Date</label><input type="date" class="form-control" id="ov-target" value="${topic.targetDate||''}"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="App.saveBookProgress()">💾 Save</button>
+      </div>`;
+    } else if (sec.type==='workout') {
+      html = `<div class="progress-control-card">
+        <h3>💪 Workout Details</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <div class="workout-field"><label>Type</label><select id="ov-wtype" class="form-control"><option value="reps" ${topic.workoutType==='reps'?'selected':''}>Reps & Sets</option><option value="duration" ${topic.workoutType==='duration'?'selected':''}>Duration</option></select></div>
+          <div class="workout-field"><label>Default Reps</label><input type="number" id="ov-reps" class="form-control" value="${topic.defaultReps||0}"></div>
+          <div class="workout-field"><label>Default Sets</label><input type="number" id="ov-sets" class="form-control" value="${topic.defaultSets||0}"></div>
+          <div class="workout-field"><label>Duration</label><input type="text" id="ov-dur" class="form-control" value="${topic.defaultDuration||''}" placeholder="e.g. 30 min"></div>
+        </div>
+        <h3>Progress</h3>
+        <div class="progress-slider-wrap" style="margin-bottom:10px">
+          <input type="range" class="progress-slider" id="ov-slider" min="0" max="100" value="${prog}" oninput="document.getElementById('ov-num').value=this.value">
+          <input type="number" class="progress-number-input" id="ov-num" min="0" max="100" value="${prog}" onchange="document.getElementById('ov-slider').value=this.value">
+          <span style="color:var(--c-text-2);font-size:14px">%</span>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="App.saveOverviewFields()">💾 Save</button>
+      </div>`;
+    } else {
+      html = `<div class="progress-control-card">
+        <h3>📊 Progress & Status</h3>
+        <div class="progress-slider-wrap" style="margin-bottom:10px">
+          <input type="range" class="progress-slider" id="ov-slider" min="0" max="100" value="${prog}" oninput="document.getElementById('ov-num').value=this.value">
+          <input type="number" class="progress-number-input" id="ov-num" min="0" max="100" value="${prog}" onchange="document.getElementById('ov-slider').value=this.value">
+          <span style="color:var(--c-text-2);font-size:14px">%</span>
+        </div>
+        <div style="height:6px;border-radius:99px;background:var(--c-surface-2);overflow:hidden;margin-bottom:14px">
+          <div id="ov-progbar" style="height:100%;border-radius:99px;background:${progColor};width:${prog}%;transition:width 0.4s ease"></div>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:var(--c-text-2);margin-bottom:8px">Status</div>
+        <div class="status-buttons">
+          <button class="status-btn ${topic.status==='not_started'?'active-not_started':''}" onclick="App.setTopicStatus('not_started')">⬜ Not Started</button>
+          <button class="status-btn ${topic.status==='in_progress'?'active-in_progress':''}" onclick="App.setTopicStatus('in_progress')">🔵 In Progress</button>
+          <button class="status-btn ${topic.status==='completed'?'active-completed':''}" onclick="App.setTopicStatus('completed')">✅ Completed</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+          <div class="form-group" style="flex:1;min-width:130px;margin-bottom:0"><label>Start Date</label><input type="date" class="form-control" id="ov-start" value="${topic.startDate||''}"></div>
+          <div class="form-group" style="flex:1;min-width:130px;margin-bottom:0"><label>Target Date</label><input type="date" class="form-control" id="ov-target" value="${topic.targetDate||''}"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="App.saveOverviewFields()">💾 Save Progress</button>
+      </div>`;
+    }
+
+    // Note
+    html += `<div class="progress-control-card">
+      <h3>📝 Topic Notes</h3>
+      <textarea class="note-textarea" id="ov-notes" placeholder="Write notes about this topic…">${topic.noteText||''}</textarea>
+      <button class="btn btn-secondary btn-sm note-save-btn" onclick="App.saveNote()">💾 Save Notes</button>
+    </div>`;
+
+    // Quick stats
+    const resCount = (topic.resources||[]).length;
+    html += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px">
+      <div class="book-stat"><div class="book-stat-label">Sessions</div><div class="book-stat-val" style="color:var(--c-accent)">${(topic.dailyRecords||[]).length}</div></div>
+      <div class="book-stat"><div class="book-stat-label">Resources</div><div class="book-stat-val" style="color:var(--c-purple)">${resCount}</div></div>
+      <div class="book-stat"><div class="book-stat-label">Priority</div><div class="book-stat-val" style="font-size:14px;text-transform:capitalize">${topic.priority||'medium'}</div></div>
+    </div>`;
+    document.getElementById('tab-overview').innerHTML = html;
+  },
+
+  async saveOverviewFields() {
+    const topic = State.getTopic(State.currentSectionId, State.currentTopicId);
+    const sec = State.getSection(State.currentSectionId);
+    if (!topic || !sec) return;
+    const updates = {};
+    const slider = document.getElementById('ov-slider');
+    const numInput = document.getElementById('ov-num');
+    if (slider) updates.progress = +slider.value;
+    if (numInput && !slider) updates.progress = +numInput.value;
+    const startEl = document.getElementById('ov-start');
+    const targetEl = document.getElementById('ov-target');
+    if (startEl) updates.startDate = startEl.value;
+    if (targetEl) updates.targetDate = targetEl.value;
+    // workout
+    const wtype = document.getElementById('ov-wtype');
+    if (wtype) updates.workoutType = wtype.value;
+    const reps = document.getElementById('ov-reps');
+    if (reps) updates.defaultReps = +reps.value;
+    const sets = document.getElementById('ov-sets');
+    if (sets) updates.defaultSets = +sets.value;
+    const dur = document.getElementById('ov-dur');
+    if (dur) updates.defaultDuration = dur.value;
+    // auto-set status
+    if (updates.progress !== undefined) {
+      if (updates.progress >= 100) updates.status = 'completed';
+      else if (updates.progress > 0 && topic.status === 'not_started') updates.status = 'in_progress';
+    }
+    try {
+      const updated = await api.patch(`/topics/${topic._id}`, updates);
+      Object.assign(topic, updated);
+      this.buildSidebarSections();
+      this.showToast('Saved!', 'success');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  async saveBookProgress() {
+    const topic = State.getTopic(State.currentSectionId, State.currentTopicId);
+    if (!topic) return;
+    const updates = {
+      currentPage: +document.getElementById('ov-curpage').value || 0,
+      totalPages: +document.getElementById('ov-totpages').value || 0,
+      startDate: document.getElementById('ov-start').value,
+      targetDate: document.getElementById('ov-target').value,
+    };
+    updates.progress = updates.totalPages > 0 ? Math.round((updates.currentPage / updates.totalPages) * 100) : 0;
+    try {
+      const updated = await api.patch(`/topics/${topic._id}`, updates);
+      Object.assign(topic, updated);
+      this.buildSidebarSections();
+      this.renderTopicOverview(topic, State.getSection(State.currentSectionId));
+      this.showToast('Reading progress saved!', 'success');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  async setTopicStatus(status) {
+    const topic = State.getTopic(State.currentSectionId, State.currentTopicId);
+    if (!topic) return;
+    const updates = { status };
+    if (status === 'completed') updates.progress = 100;
+    if (status === 'not_started') updates.progress = 0;
+    try {
+      const updated = await api.patch(`/topics/${topic._id}`, updates);
+      Object.assign(topic, updated);
+      this.buildSidebarSections();
+      this.renderTopicOverview(topic, State.getSection(State.currentSectionId));
+      this.showToast(`Status: ${status.replace('_',' ')}`, 'success');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  async saveNote() {
+    const topic = State.getTopic(State.currentSectionId, State.currentTopicId);
+    if (!topic) return;
+    const text = document.getElementById('ov-notes').value;
+    try {
+      const updated = await api.patch(`/topics/${topic._id}`, { noteText: text });
+      topic.noteText = updated.noteText;
+      this.showToast('Notes saved!', 'success');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  /* ---------- RESOURCES ---------- */
+  renderTopicResources(topic, sec) {
+    const res = topic.resources || [];
+    const photos = res.filter(r => r.type === 'photo');
+    const pdfs = res.filter(r => r.type === 'pdf' || r.type === 'document');
+    const links = res.filter(r => r.type === 'link');
+    const youtube = res.filter(r => r.type === 'youtube');
+    const practice = res.filter(r => r.type === 'practice');
+    const topicId = topic._id;
+
+    const photoGrid = photos.length === 0
+      ? `<div class="rg-empty">No photos yet.</div>`
+      : `<div class="photo-grid">${photos.map(p => `
+          <div class="photo-item-wrap">
+            <img class="photo-thumb" src="${p.url}" alt="${p.name}" onclick="App.openLightbox('${p.url}','${p.name||''}')" title="${p.name}">
+            <div class="photo-del-btn" onclick="App.deleteResource('${topicId}','${p._id}')">✕</div>
+          </div>`).join('')}</div>`;
+
+    const pdfItems = pdfs.length === 0
+      ? `<div class="rg-empty">No PDFs yet.</div>`
+      : `<div class="rg-items">${pdfs.map(p => `
+          <div class="resource-item">
+            <div class="resource-item-icon">📄</div>
+            <div class="resource-item-content">
+              <div class="resource-item-name">${p.name}</div>
+              <div class="resource-item-meta"><a href="${p.url}" target="_blank" style="color:var(--c-accent)">📂 Open / Download PDF</a></div>
+            </div>
+            <span class="resource-item-del" onclick="App.deleteResource('${topicId}','${p._id}')">✕</span>
+          </div>`).join('')}</div>`;
+
+    const linkItems = links.length === 0
+      ? `<div class="rg-empty">No links yet.</div>`
+      : `<div class="rg-items">${links.map(l => `
+          <div class="resource-item">
+            <div class="resource-item-icon">🔗</div>
+            <div class="resource-item-content">
+              <div class="resource-item-name">${l.name||l.url}</div>
+              <div class="resource-item-meta"><a href="${l.url}" target="_blank" style="color:var(--c-accent)">${l.url}</a></div>
+            </div>
+            <span class="resource-item-del" onclick="App.deleteResource('${topicId}','${l._id}')">✕</span>
+          </div>`).join('')}</div>`;
+
+    const ytItems = youtube.length === 0
+      ? `<div class="rg-empty">No YouTube links yet.</div>`
+      : `<div class="rg-items">${youtube.map(y => `
+          <div class="resource-item">
+            <div class="resource-item-icon">▶️</div>
+            <div class="resource-item-content">
+              <div class="resource-item-name">${y.name||y.url}</div>
+              <div class="resource-item-meta"><a href="${y.url}" target="_blank" style="color:var(--c-red)">${y.url}</a></div>
+            </div>
+            <span class="resource-item-del" onclick="App.deleteResource('${topicId}','${y._id}')">✕</span>
+          </div>`).join('')}</div>`;
+
+    const practiceItems = practice.length === 0
+      ? `<div class="rg-empty">No practice questions yet.</div>`
+      : `<div class="rg-items">${practice.map((q,i) => `
+          <div class="practice-item">
+            <div class="practice-item-num">${i+1}</div>
+            <div class="practice-item-text">${q.text}</div>
+            ${q.difficulty?`<span class="practice-item-diff diff-${q.difficulty}">${q.difficulty}</span>`:''}
+            <span class="practice-item-del" onclick="App.deleteResource('${topicId}','${q._id}')">✕</span>
+          </div>`).join('')}</div>`;
+
+    document.getElementById('tab-resources').innerHTML = `
+      <div class="resource-groups">
+        <div class="resource-group">
+          <div class="rg-header"><div class="rg-title">🖼️ Photos & Images</div>
+            <label style="padding:5px 12px;border-radius:var(--r-sm);font-size:12px;font-weight:500;background:var(--c-accent-dim);color:var(--c-accent);border:1px solid rgba(79,142,247,0.25);cursor:pointer;transition:all var(--transition)" onmouseover="this.style.background='#4f8ef7';this.style.color='#fff'" onmouseout="this.style.background='var(--c-accent-dim)';this.style.color='var(--c-accent)'">
+              + Upload Photo
+              <input type="file" accept="image/*" style="display:none" onchange="App.handleFileUpload(event,'${topicId}')">
+            </label>
+          </div>
+          ${photoGrid}
+        </div>
+        <div class="resource-group">
+          <div class="rg-header"><div class="rg-title">📄 PDFs & Documents</div>
+            <label style="padding:5px 12px;border-radius:var(--r-sm);font-size:12px;font-weight:500;background:var(--c-accent-dim);color:var(--c-accent);border:1px solid rgba(79,142,247,0.25);cursor:pointer;transition:all var(--transition)" onmouseover="this.style.background='#4f8ef7';this.style.color='#fff'" onmouseout="this.style.background='var(--c-accent-dim)';this.style.color='var(--c-accent)'">
+              + Upload PDF
+              <input type="file" accept="application/pdf,.doc,.docx" style="display:none" onchange="App.handleFileUpload(event,'${topicId}')">
+            </label>
+          </div>
+          ${pdfItems}
+        </div>
+        <div class="resource-group">
+          <div class="rg-header"><div class="rg-title">🔗 Useful Links</div><button class="rg-add-btn" onclick="App.openResourceModal('${topicId}','link')">+ Add Link</button></div>
+          ${linkItems}
+        </div>
+        <div class="resource-group">
+          <div class="rg-header"><div class="rg-title">▶️ YouTube Links</div><button class="rg-add-btn" onclick="App.openResourceModal('${topicId}','youtube')">+ Add Link</button></div>
+          ${ytItems}
+        </div>
+        <div class="resource-group">
+          <div class="rg-header"><div class="rg-title">🎯 Practice Questions</div><button class="rg-add-btn" onclick="App.openResourceModal('${topicId}','practice')">+ Add Question</button></div>
+          ${practiceItems}
+        </div>
+      </div>`;
+  },
+
+  async handleFileUpload(event, topicId) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { this.showToast('File too large (max 5MB)', 'error'); return; }
+    this.showToast('Uploading…', 'info');
+    try {
+      const result = await api.uploadFile(topicId, file);
+      // Update state
+      const sec = State.getSection(State.currentSectionId);
+      const topic = State.getTopic(State.currentSectionId, topicId);
+      if (topic) {
+        topic.resources = result.topic.resources;
+        this.renderTopicResources(topic, sec);
+      }
+      this.showToast('File uploaded!', 'success');
+    } catch(e) {
+      this.showToast('Upload failed: ' + e.message, 'error');
+    }
+  },
+
+  openResourceModal(topicId, type) {
+    this._resTopicId = topicId;
+    this._resKey = type;
+    const typeLabel = {link:'Useful Link',youtube:'YouTube Link',practice:'Practice Question'}[type] || type;
+    document.getElementById('modal-resource-body').innerHTML = type === 'practice' ? `
+      <div class="form-group"><label>Question / Problem</label><textarea class="form-control" id="res-text" placeholder="Write the question…" style="min-height:100px"></textarea></div>
+      <div class="form-group"><label>Difficulty</label><select class="form-control" id="res-diff"><option>Easy</option><option>Medium</option><option>Hard</option></select></div>
+      <div class="form-actions"><button class="btn btn-secondary" onclick="App.closeModal('modal-resource')">Cancel</button><button class="btn btn-primary" onclick="App.saveTextResource()">+ Add</button></div>`
+    : `
+      <div class="form-group"><label>URL</label><input class="form-control" id="res-url" type="url" placeholder="https://…"></div>
+      <div class="form-group"><label>Title / Label</label><input class="form-control" id="res-name" placeholder="Descriptive name"></div>
+      <div class="form-actions"><button class="btn btn-secondary" onclick="App.closeModal('modal-resource')">Cancel</button><button class="btn btn-primary" onclick="App.saveTextResource()">+ Add</button></div>`;
+    this.openModal('modal-resource');
+  },
+
+  async saveTextResource() {
+    const type = this._resKey;
+    const topicId = this._resTopicId;
+    let body = { topicId, type };
+    if (type === 'practice') {
+      const text = document.getElementById('res-text').value.trim();
+      if (!text) { this.showToast('Enter a question', 'error'); return; }
+      body.text = text;
+      body.difficulty = document.getElementById('res-diff').value;
+    } else {
+      const url = document.getElementById('res-url').value.trim();
+      if (!url) { this.showToast('Enter a URL', 'error'); return; }
+      body.url = url;
+      body.name = document.getElementById('res-name').value.trim() || url;
+    }
+    try {
+      const result = await api.post('/resources/text', body);
+      const topic = State.getTopic(State.currentSectionId, topicId);
+      const sec = State.getSection(State.currentSectionId);
+      if (topic) { topic.resources = result.topic.resources; this.renderTopicResources(topic, sec); }
+      this.closeModal('modal-resource');
+      this.showToast('Resource added!', 'success');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  async deleteResource(topicId, resourceId) {
+    try {
+      await api.del(`/resources/${topicId}/${resourceId}`);
+      const topic = State.getTopic(State.currentSectionId, topicId);
+      const sec = State.getSection(State.currentSectionId);
+      if (topic) {
+        topic.resources = topic.resources.filter(r => r._id !== resourceId);
+        this.renderTopicResources(topic, sec);
+      }
+      this.showToast('Removed', 'info');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  /* ---------- DAILY RECORDS ---------- */
+  renderTopicDailyRecords(topic) {
+    const records = topic.dailyRecords || [];
+    if (!records.length) {
+      document.getElementById('tab-daily-records').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><h3>No sessions yet</h3><p>Log a study session to record your progress.</p><button class="btn btn-primary" style="margin-top:14px" onclick="App.openDailySessionModalForTopic()">+ Log Session</button></div>`;
+      return;
+    }
+    document.getElementById('tab-daily-records').innerHTML = `
+      <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;color:var(--c-text-2)">${records.length} session(s)</div>
+        <button class="btn btn-sm btn-primary" onclick="App.openDailySessionModalForTopic()">+ Log Session</button>
+      </div>
+      ${records.map(r => `<div class="daily-record-item">
+        <div class="dri-header">
+          <div class="dri-date">📅 ${r.date}${r.timeStart?` · ${r.timeStart}${r.timeEnd?' – '+r.timeEnd:''}`:''}</div>
+          <div class="dri-status badge-${r.status||'in_progress'} tc-status-badge">${r.status||'studied'}</div>
+        </div>
+        ${r.notes?`<div class="dri-notes">${r.notes}</div>`:''}
+        <div class="dri-resources">
+          ${r.photos&&r.photos.length?`<span class="dri-res-chip">🖼 ${r.photos.length} photo(s)</span>`:''}
+          ${r.pdfs&&r.pdfs.length?`<span class="dri-res-chip">📄 ${r.pdfs.length} PDF(s)</span>`:''}
+        </div>
+      </div>`).join('')}`;
+  },
+
+  renderTopicHistory(topic) {
+    const records = topic.dailyRecords || [];
+    if (!records.length) { document.getElementById('tab-history').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📈</div><h3>No history yet</h3><p>Sessions will appear here.</p></div>`; return; }
+    const months = {};
+    records.forEach(r => { const m = (r.date||'Unknown').slice(0,7); months[m]=(months[m]||0)+1; });
+    document.getElementById('tab-history').innerHTML = `<div style="font-size:14px;font-weight:600;margin-bottom:14px">Study History</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,c])=>`
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md)">
+            <div style="font-size:13px;font-weight:600;min-width:90px">${m}</div>
+            <div style="flex:1;height:8px;background:var(--c-surface-2);border-radius:99px;overflow:hidden"><div style="height:100%;background:var(--c-accent);width:${Math.min(100,(c/5)*100)}%;border-radius:99px"></div></div>
+            <div style="font-size:12px;color:var(--c-text-2)">${c} session(s)</div>
+          </div>`).join('')}
+      </div>`;
+  },
+
+  /* ---------- ADD/EDIT TOPIC ---------- */
+  openAddTopicModal() {
+    this._editingTopicId = null;
+    document.getElementById('modal-topic-title').textContent = 'Add New Topic';
+    const sec = State.getSection(State.currentSectionId);
+    document.getElementById('modal-topic-body').innerHTML = this.buildTopicForm(sec, null);
+    this.openModal('modal-topic');
+  },
+
+  openEditTopicModal() { this.openEditTopicModalFor(State.currentSectionId, State.currentTopicId); },
+
+  openEditTopicModalFor(sectionId, topicId) {
+    this._editingTopicId = topicId;
+    this._editingSectionId = sectionId;
+    const topic = State.getTopic(sectionId, topicId);
+    const sec = State.getSection(sectionId);
+    document.getElementById('modal-topic-title').textContent = 'Edit Topic';
+    document.getElementById('modal-topic-body').innerHTML = this.buildTopicForm(sec, topic);
+    this.openModal('modal-topic');
+  },
+
+  buildTopicForm(sec, topic) {
+    const isBook = sec && sec.type === 'books';
+    const isWorkout = sec && sec.type === 'workout';
+    return `
+      <div class="form-group"><label>Topic Name *</label><input class="form-control" id="tf-name" value="${topic?topic.name:''}"></div>
+      <div class="form-group"><label>Description</label><textarea class="form-control" id="tf-desc">${topic?topic.description||'':''}</textarea></div>
+      ${isBook?`<div class="form-row"><div class="form-group"><label>Author</label><input class="form-control" id="tf-author" value="${topic?topic.author||'':''}"></div><div class="form-group"><label>Total Pages</label><input type="number" class="form-control" id="tf-totalpages" value="${topic?topic.totalPages||'':''}"></div></div>`:''} 
+      ${isWorkout?`<div class="form-row"><div class="form-group"><label>Type</label><select class="form-control" id="tf-wtype"><option value="reps" ${topic&&topic.workoutType==='reps'?'selected':''}>Reps & Sets</option><option value="duration" ${topic&&topic.workoutType==='duration'?'selected':''}>Duration</option></select></div><div class="form-group"><label>Default Reps / Duration</label><input class="form-control" id="tf-wreps" value="${topic?topic.defaultReps||topic.defaultDuration||'':''}"></div></div>`:''}
+      <div class="form-row">
+        <div class="form-group"><label>Priority</label><select class="form-control" id="tf-priority"><option value="high" ${topic&&topic.priority==='high'?'selected':''}>High</option><option value="medium" ${!topic||topic.priority==='medium'?'selected':''}>Medium</option><option value="low" ${topic&&topic.priority==='low'?'selected':''}>Low</option></select></div>
+        <div class="form-group"><label>Status</label><select class="form-control" id="tf-status"><option value="not_started" ${!topic||topic.status==='not_started'?'selected':''}>Not Started</option><option value="in_progress" ${topic&&topic.status==='in_progress'?'selected':''}>In Progress</option><option value="completed" ${topic&&topic.status==='completed'?'selected':''}>Completed</option><option value="archived" ${topic&&topic.status==='archived'?'selected':''}>Archived</option></select></div>
+      </div>
+      <div class="form-row"><div class="form-group"><label>Start Date</label><input type="date" class="form-control" id="tf-start" value="${topic?topic.startDate||'':''}"></div><div class="form-group"><label>Target Date</label><input type="date" class="form-control" id="tf-target" value="${topic?topic.targetDate||'':''}"></div></div>
+      <div class="form-actions"><button class="btn btn-secondary" onclick="App.closeModal('modal-topic')">Cancel</button><button class="btn btn-primary" onclick="App.saveTopicForm()">💾 Save</button></div>`;
+  },
+
+  async saveTopicForm() {
+    const name = document.getElementById('tf-name').value.trim();
+    if (!name) { this.showToast('Name required', 'error'); return; }
+    const sec = State.getSection(this._editingTopicId ? this._editingSectionId : State.currentSectionId);
+    const body = {
+      name,
+      description: document.getElementById('tf-desc').value,
+      priority: document.getElementById('tf-priority').value,
+      status: document.getElementById('tf-status').value,
+      startDate: document.getElementById('tf-start').value,
+      targetDate: document.getElementById('tf-target').value,
+    };
+    if (sec && sec.type === 'books') { body.author = document.getElementById('tf-author').value; body.totalPages = +document.getElementById('tf-totalpages').value || 0; }
+    if (sec && sec.type === 'workout') { body.workoutType = document.getElementById('tf-wtype').value; const rv = document.getElementById('tf-wreps').value; body.workoutType === 'reps' ? (body.defaultReps = +rv || 0) : (body.defaultDuration = rv); }
+    try {
+      if (this._editingTopicId) {
+        const updated = await api.patch(`/topics/${this._editingTopicId}`, body);
+        const topic = State.getTopic(this._editingSectionId, this._editingTopicId);
+        if (topic) Object.assign(topic, updated);
+      } else {
+        body.sectionId = State.currentSectionId;
+        const newTopic = await api.post('/topics', body);
+        sec.topics.push(newTopic);
+      }
+      this.closeModal('modal-topic');
+      this.buildSidebarSections();
+      if (this._editingTopicId && this._editingSectionId === State.currentSectionId && State.currentTopicId === this._editingTopicId) {
+        this.renderTopicDetail();
+      } else { this.renderSection(); }
+      this.showToast(this._editingTopicId ? 'Topic updated' : 'Topic added', 'success');
+      this._editingTopicId = null; this._editingSectionId = null;
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  async archiveTopic(sectionId, topicId) {
+    const t = State.getTopic(sectionId, topicId);
+    if (!t) return;
+    const newStatus = t.status === 'archived' ? 'not_started' : 'archived';
+    try {
+      const updated = await api.patch(`/topics/${topicId}`, { status: newStatus });
+      Object.assign(t, updated);
+      this.buildSidebarSections();
+      this.renderSection();
+      this.showToast(newStatus === 'archived' ? 'Archived' : 'Restored', 'info');
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  confirmDeleteTopic(sectionId, topicId) {
+    const t = State.getTopic(sectionId, topicId);
+    if (!t) return;
+    this.openConfirm(`Delete "${t.name}"?`, 'This will permanently delete the topic and all its data. This cannot be undone.', async () => {
+      try {
+        await api.del(`/topics/${topicId}`);
+        const sec = State.getSection(sectionId);
+        sec.topics = sec.topics.filter(tp => tp._id !== topicId);
+        this.buildSidebarSections();
+        this.renderSection();
+        this.showToast('Topic deleted', 'error');
+      } catch(e) { this.showToast(e.message, 'error'); }
+    });
+  },
+
+  deleteCurrentTopic() {
+    this.confirmDeleteTopic(State.currentSectionId, State.currentTopicId);
+    this.navigate('section', State.currentSectionId);
+  },
+
+  /* ---------- SESSION MODAL ---------- */
+  openDailySessionModal() {
+    this._sessionPreSection = null; this._sessionPreTopic = null;
+    this.buildSessionModal(); this.openModal('modal-session');
+  },
+
+  openDailySessionModalForTopic() {
+    this._sessionPreSection = State.currentSectionId;
+    this._sessionPreTopic = State.currentTopicId;
+    this.buildSessionModal(); this.openModal('modal-session');
+  },
+
+  buildSessionModal() {
+    const today = new Date().toISOString().slice(0,10);
+    const preSec = this._sessionPreSection || (State.sections[0]?.id);
+    const sectionOptions = State.sections.map(s => `<option value="${s.id}" ${preSec===s.id?'selected':''}>${s.icon} ${s.name}</option>`).join('');
+    document.getElementById('modal-session-body').innerHTML = `
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input type="date" class="form-control" id="ses-date" value="${today}"></div>
+        <div class="form-group"><label>Section</label><select class="form-control" id="ses-section" onchange="App.updateSessionTopics()">${sectionOptions}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Time</label><input type="time" class="form-control" id="ses-start"></div>
+        <div class="form-group"><label>End Time</label><input type="time" class="form-control" id="ses-end"></div>
+      </div>
+      <div class="form-group"><label>Topics Studied</label><div class="session-topic-list" id="session-topic-list"></div></div>
+      <div class="form-group"><label>Session Notes</label><textarea class="form-control" id="ses-notes" placeholder="Key learnings…" style="min-height:80px"></textarea></div>
+      <div class="form-group"><label>Status</label><select class="form-control" id="ses-status"><option value="studied">Studied</option><option value="completed">Completed</option><option value="in_progress">In Progress</option><option value="skipped">Skipped</option></select></div>
+      <div class="form-actions"><button class="btn btn-secondary" onclick="App.closeModal('modal-session')">Cancel</button><button class="btn btn-primary" onclick="App.saveSession()">💾 Log Session</button></div>`;
+    this.updateSessionTopics();
+  },
+
+  updateSessionTopics() {
+    const secId = document.getElementById('ses-section').value;
+    const sec = State.getSection(secId);
+    const list = document.getElementById('session-topic-list');
+    if (!sec || !sec.topics.length) { list.innerHTML = '<div style="font-size:13px;color:var(--c-text-3);padding:8px 0">No topics yet.</div>'; return; }
+    list.innerHTML = sec.topics.filter(t=>t.status!=='archived').map(t => `
+      <div class="session-topic-check ${this._sessionPreTopic===t._id?'checked':''}" data-tid="${t._id}"
+        onclick="this.classList.toggle('checked');this.querySelector('.stc-checkbox').textContent=this.classList.contains('checked')?'✓':''">
+        <div class="stc-checkbox">${this._sessionPreTopic===t._id?'✓':''}</div>
+        <div class="stc-name">${t.name}</div>
+        <div style="margin-left:auto;font-size:11px;color:var(--c-text-3)">${t.progress}%</div>
+      </div>`).join('');
+  },
+
+  async saveSession() {
+    const secId = document.getElementById('ses-section').value;
+    const date = document.getElementById('ses-date').value;
+    const topicIds = [...document.querySelectorAll('.session-topic-check.checked')].map(el => el.dataset.tid);
+    if (!date) { this.showToast('Select a date', 'error'); return; }
+    if (!topicIds.length) { this.showToast('Select at least one topic', 'error'); return; }
+    const body = {
+      sectionId: secId, topicIds, date,
+      timeStart: document.getElementById('ses-start').value,
+      timeEnd: document.getElementById('ses-end').value,
+      notes: document.getElementById('ses-notes').value,
+      status: document.getElementById('ses-status').value,
+    };
+    try {
+      const log = await api.post('/logs', body);
+      State.logs.unshift(log);
+      // Update local state for each topic
+      const sec = State.getSection(secId);
+      topicIds.forEach(tid => {
+        const t = (sec?.topics||[]).find(x => x._id === tid);
+        if (t) {
+          if (!t.dailyRecords) t.dailyRecords = [];
+          t.dailyRecords.unshift({ date: body.date, timeStart: body.timeStart, timeEnd: body.timeEnd, notes: body.notes, status: body.status, photos:[], pdfs:[], links:[] });
+          if (body.status === 'completed') { t.status='completed'; t.progress=100; }
+          else if (body.status!=='skipped' && t.status==='not_started') t.status='in_progress';
+        }
+      });
+      this.buildSidebarSections();
+      this.closeModal('modal-session');
+      this.showToast('Session logged! 🎉', 'success');
+      if (State.currentTopicId && topicIds.includes(State.currentTopicId)) this.renderTopicDetail();
+      else if (State.currentSectionId === secId) this.renderSection();
+    } catch(e) { this.showToast(e.message, 'error'); }
+  },
+
+  /* ---------- DAILY LOG ---------- */
+  async renderDailyLog() {
+    try {
+      State.logs = await api.get('/logs');
+    } catch(e) {}
+    if (!State.logs.length) {
+      document.getElementById('daily-log-content').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><h3>No sessions logged yet</h3><p>Use "+ Log Session" to record your study sessions.</p><button class="btn btn-primary" style="margin-top:14px" onclick="App.openDailySessionModal()">+ Log First Session</button></div>`;
+      return;
+    }
+    const grouped = {};
+    State.logs.forEach(r => { const d=r.date||'Unknown'; if(!grouped[d])grouped[d]=[]; grouped[d].push(r); });
+    document.getElementById('daily-log-content').innerHTML = Object.entries(grouped).sort((a,b)=>b[0].localeCompare(a[0])).map(([date,records])=>
+      `<div style="margin-bottom:20px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--c-text-2);padding-bottom:8px;border-bottom:1px solid var(--c-border)">${date}</div>
+        ${records.map(r => {
+          const sec = State.getSection(r.sectionId);
+          const topicNames = (r.topicIds||[]).map(tid => { const t=(sec?.topics||[]).find(x=>x._id===tid); return t?t.name:tid; }).join(', ');
+          return `<div class="daily-record-item" style="cursor:pointer" onclick="App.navigate('section','${r.sectionId}')">
+            <div class="dri-header"><div class="dri-date">${sec?sec.icon:''} ${sec?sec.name:'Unknown'} · ${r.timeStart||''}${r.timeEnd?' – '+r.timeEnd:''}</div><div class="dri-status badge-${r.status} tc-status-badge">${r.status||'studied'}</div></div>
+            <div style="font-size:12.5px;color:var(--c-text-2);margin:6px 0">Topics: ${topicNames||'—'}</div>
+            ${r.notes?`<div class="dri-notes">${r.notes}</div>`:''}
+          </div>`;
+        }).join('')}
+      </div>`).join('');
+  },
+
+  /* ---------- GLOBAL SEARCH ---------- */
+  setupSearch() {
+    const input = document.getElementById('global-search-input');
+    const results = document.getElementById('global-search-results');
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      if (!q) { results.classList.remove('open'); return; }
+      const hits = State.searchTopics(q);
+      if (!hits.length) { results.innerHTML = `<div class="search-result-item"><div class="sri-topic" style="color:var(--c-text-3)">No results</div></div>`; results.classList.add('open'); return; }
+      results.innerHTML = hits.slice(0,8).map(h => `
+        <div class="search-result-item" onclick="App.openTopic('${h.section.id}','${h.topic._id}');input.value='';results.classList.remove('open')">
+          <div class="sri-section">${h.section.icon} ${h.section.name}</div>
+          <div class="sri-topic">${h.topic.name}</div>
+        </div>`).join('');
+      results.classList.add('open');
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) results.classList.remove('open'); });
+  },
+
+  /* ---------- LIGHTBOX ---------- */
+  openLightbox(url, caption) {
+    document.getElementById('lightbox-img').src = url;
+    document.getElementById('lightbox-caption').textContent = caption || '';
+    document.getElementById('lightbox').classList.add('open');
+  },
+  closeLightbox() { document.getElementById('lightbox').classList.remove('open'); },
+
+  /* ---------- MODAL HELPERS ---------- */
+  openModal(id) { document.getElementById(id).classList.add('open'); },
+  closeModal(id) { document.getElementById(id).classList.remove('open'); },
+  openConfirm(title, msg, cb) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-ok-btn').onclick = () => { this.closeModal('modal-confirm'); cb && cb(); };
+    this.openModal('modal-confirm');
+  },
+
+  /* ---------- TOAST ---------- */
+  showToast(msg, type='info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${{success:'✅',error:'❌',info:'ℹ️'}[type]||'ℹ️'}</span><span>${msg}</span>`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3100);
+  }
+};
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+// Close lightbox on click
+document.getElementById('lightbox').addEventListener('click', e => { if(e.target===document.getElementById('lightbox')) App.closeLightbox(); });
+
+// Boot
+App.init();
+</script>
+</body>
+</html>

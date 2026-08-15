@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyTracker — Topic-Wise Learning System</title>
+<meta name="description" content="Track your learning progress across DSA, Aptitude, Institution Classes, Class Practice, English Practice, Book Reading and Workout — topic by topic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  --c-bg: #0d0f14;
+  --c-surface: #13161d;
+  --c-surface-2: #1a1e28;
+  --c-surface-3: #21263300;
+  --c-border: rgba(255,255,255,0.07);
+  --c-border-hover: rgba(255,255,255,0.14);
+  --c-text: #e8eaf0;
+  --c-text-2: #9ca3b0;
+  --c-text-3: #5a6170;
+  --c-accent: #4f8ef7;
+  --c-accent-dim: rgba(79,142,247,0.15);
+  --c-accent-hover: #6aa0ff;
+  --c-green: #34d399;
+  --c-green-dim: rgba(52,211,153,0.12);
+  --c-yellow: #fbbf24;
+  --c-yellow-dim: rgba(251,191,36,0.12);
+  --c-red: #f87171;
+  --c-red-dim: rgba(248,113,113,0.12);
+  --c-orange: #fb923c;
+  --c-purple: #a78bfa;
+  --c-sidebar-w: 260px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+  --transition: 0.18s ease;
+}
+
+/* ===== RESET ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; font-size: 16px; }
+body {
+  height: 100%;
+  font-family: 'Inter', sans-serif;
+  background: var(--c-bg);
+  color: var(--c-text);
+  line-height: 1.5;
+  overflow: hidden;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+input, textarea, select { font-family: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--c-border-hover); border-radius: 99px; }
+
+/* ===== APP LAYOUT ===== */
+#app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ===== SIDEBAR ===== */
+#sidebar {
+  width: var(--c-sidebar-w);
+  min-width: var(--c-sidebar-w);
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width var(--transition), min-width var(--transition);
+}
+#sidebar.collapsed { width: 60px; min-width: 60px; }
+.sidebar-logo {
+  padding: 20px 18px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+.sidebar-logo-icon {
+  width: 34px; height: 34px; min-width: 34px;
+  background: var(--c-accent);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.sidebar-logo-text {
+  font-size: 15px; font-weight: 700;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar-logo-text span { color: var(--c-accent); }
+#sidebar.collapsed .sidebar-logo-text { display: none; }
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 0; }
+.nav-section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--c-text-3);
+  padding: 10px 18px 4px;
+  white-space: nowrap; overflow: hidden;
+}
+#sidebar.collapsed .nav-section-label { visibility: hidden; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 18px;
+  border-radius: 0;
+  color: var(--c-text-2);
+  font-size: 13.5px; font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+  white-space: nowrap;
+  position: relative;
+}
+.nav-item:hover { background: var(--c-surface-2); color: var(--c-text); }
+.nav-item.active {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--c-accent);
+  border-radius: 0 2px 2px 0;
+}
+.nav-icon { font-size: 17px; min-width: 24px; text-align: center; }
+.nav-text { overflow: hidden; }
+#sidebar.collapsed .nav-text { display: none; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: 99px;
+  padding: 1px 7px;
+  font-size: 11px; font-weight: 600;
+  color: var(--c-text-3);
+}
+#sidebar.collapsed .nav-badge { display: none; }
+
+.sidebar-bottom {
+  border-top: 1px solid var(--c-border);
+  padding: 10px 0;
+}
+.sidebar-toggle-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 36px;
+  color: var(--c-text-3); font-size: 18px;
+  transition: color var(--transition);
+}
+.sidebar-toggle-btn:hover { color: var(--c-text); }
+
+/* ===== MAIN CONTENT ===== */
+#main {
+  flex: 1; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+/* ===== TOP BAR ===== */
+#topbar {
+  height: 60px; min-height: 60px;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  display: flex; align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+}
+.topbar-breadcrumb {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--c-text-2);
+}
+.topbar-breadcrumb .crumb-sep { color: var(--c-text-3); }
+.topbar-breadcrumb .crumb-current { color: var(--c-text); font-weight: 600; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* ===== SEARCH BAR (topbar) ===== */
+.search-wrap {
+  position: relative;
+}
+.search-wrap input {
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 7px 12px 7px 34px;
+  font-size: 13px; color: var(--c-text);
+  width: 220px;
+  transition: border-color var(--transition), width var(--transition);
+  outline: none;
+}
+.search-wrap input::placeholder { color: var(--c-text-3); }
+.search-wrap input:focus { border-color: var(--c-accent); width: 280px; }
+.search-wrap .search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--c-text-3); font-size: 15px; pointer-events: none;
+}
+#global-search-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+  max-height: 320px; overflow-y: auto; z-index: 200;
+  display: none;
+}
+#global-search-results.open { display: block; }
+.search-result-item {
+  padding: 10px 14px; cursor: pointer;
+  transition: background var(--transition);
+  border-bottom: 1px solid var(--c-border);
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--c-surface-2); }
+.sri-section { font-size: 11px; color: var(--c-text-3); }
+.sri-topic { font-size: 13px; font-weight: 600; color: var(--c-text); margin-top: 2px; }
+
+/* ===== CONTENT AREA ===== */
+#content-area {
+  flex: 1; overflow-y: auto;
+  padding: 28px 28px 40px;
+}
+
+/* ===== VIEW SYSTEM ===== */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ===== DASHBOARD ===== */
+.dash-greeting {
+  margin-bottom: 28px;
+}
+.dash-greeting h1 {
+  font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+  color: var(--c-text);
+}
+.dash-greeting p { font-size: 14px; color: var(--c-text-2); margin-top: 4px; }
+
+.dash-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.stat-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  transition: border-color var(--transition), transform var(--transition);
+}
+.stat-card:hover { border-color: var(--c-border-hover); transform: translateY(-1px); }
+.stat-card-label { font-size: 12px; color: var(--c-text-3); font-weight: 500; margin-bottom: 6px; }
+.stat-card-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+.stat-card-sub { font-size: 12px; color: var(--c-text-2); margin-top: 4px; }
+
+.dash-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.section-summary-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+.section-summary-card:hover {
+  border-color: var(--c-border-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.ssc-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+}
+.ssc-icon {
+  width: 38px; height: 38px;
+  border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.ssc-title { font-size: 15px; font-weight: 700; }
+.ssc-sub { font-size: 12px; color: var(--c-text-2); margin-top: 2px; }
+.ssc-progress-bar-wrap {
+  background: var(--c-surface-2);
+  border-radius: 99px; height: 6px;
+  overflow: hidden; margin-bottom: 8px;
+}
+.ssc-progress-bar { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+.ssc-progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: var(--c-text-2);
+}
+
+/* ===== SECTION VIEW ===== */
+.section-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 24px; flex-wrap: wrap; gap: 14px;
+}
+.section-title-area { display: flex; align-items: center; gap: 14px; }
+.section-icon-lg {
+  width: 48px; height: 48px;
+  border-radius: var(--r-lg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+}
+.section-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.section-subtitle { font-size: 13px; color: var(--c-text-2); margin-top: 3px; }
+
+.section-overall-progress {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: flex; align-items: center; gap: 20px;
+}
+.sop-ring { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+.sop-ring svg { width: 60px; height: 60px; transform: rotate(-90deg); }
+.sop-ring-bg { fill: none; stroke: var(--c-surface-2); stroke-width: 5; }
+.sop-ring-fill { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+.sop-ring-label {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 12px; font-weight: 700;
+}
+.sop-info { flex: 1; }
+.sop-info h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.sop-info p { font-size: 13px; color: var(--c-text-2); }
+
+/* ===== TOPIC FILTER BAR ===== */
+.topic-filter-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 20px; flex-wrap: wrap;
+}
+.filter-search {
+  position: relative; flex: 1; min-width: 180px;
+}
+.filter-search input {
+  width: 100%;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 8px 12px 8px 34px;
+  font-size: 13px; color: var(--c-text);
+  outline: none; transition: border-color var(--transition);
+}
+.filter-search input:focus { border-color: var(--c-accent); }
+.filter-search input::placeholder { color: var(--c-text-3); }
+.filter-search .fi { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--c-text-3); font-size: 15px; }
+
+.filter-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: 12.5px; font-weight: 500;
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.filter-btn:hover { border-color: var(--c-border-hover); color: var(--c-text); }
+.filter-btn.active { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-accent-dim); }
+
+.sort-select {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 7px 12px;
+  font-size: 12.5px; color: var(--c-text-2);
+  outline: none; cursor: pointer;
+  transition: border-color var(--transition);
+}
+.sort-select:focus { border-color: var(--c-accent); }
+
+/* ===== TOPIC CARDS GRID ===== */
+.topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.topic-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.topic-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.topic-card.status-completed::before { background: var(--c-green); }
+.topic-card.status-in_progress::before { background: var(--c-accent); }
+.topic-card.status-not_started::before { background: var(--c-surface-2); }
+.topic-card.status-archived::before { background: var(--c-text-3); }
+
+.topic-card:hover { border-color: var(--c-border-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+.tc-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.tc-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.tc-status-badge {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 3px 8px; border-radius: 99px;
+  text-transform: uppercase; white-space: nowrap; margin-left: 8px; flex-shrink: 0;
+}
+.badge-completed { background: var(--c-green-dim); color: var(--c-green); }
+.badge-in_progress { background: var(--c-accent-dim); color: var(--c-accent); }
+.badge-not_started { background: var(--c-surface-2); color: var(--c-text-3); }
+.badge-archived { background: rgba(255,255,255,0.05); color: var(--c-text-3); }
+
+.tc-description { font-size: 12.5px; color: var(--c-text-2); margin-bottom: 14px; line-height: 1.5; min-height: 20px; }
+.tc-progress-wrap { margin-bottom: 12px; }
+.tc-progress-bar-bg {
+  background: var(--c-surface-2);
+  border-radius: 99px; height: 5px; overflow: hidden; margin-bottom: 5px;
+}
+.tc-progress-bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+.tc-progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--c-text-3);
+}
+.tc-meta {
+  display: flex; gap: 12px; font-size: 11.5px; color: var(--c-text-3);
+  border-top: 1px solid var(--c-border); padding-top: 10px; margin-top: 4px;
+}
+.tc-meta-item { display: flex; align-items: center; gap: 4px; }
+.tc-actions {
+  position: absolute; top: 12px; right: 12px;
+  display: flex; gap: 4px; opacity: 0; transition: opacity var(--transition);
+}
+.topic-card:hover .tc-actions { opacity: 1; }
+.tc-action-btn {
+  width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--c-text-3);
+  background: var(--c-surface-2);
+  transition: all var(--transition);
+}
+.tc-action-btn:hover { color: var(--c-text); background: var(--c-surface-3); }
+.tc-action-btn.danger:hover { color: var(--c-red); background: var(--c-red-dim); }
+
+/* Book card extras */
+.tc-book-meta { font-size: 12px; color: var(--c-text-2); margin-bottom: 10px; }
+.tc-book-pages { font-size: 11.5px; color: var(--c-text-3); }
+
+/* Workout card extras */
+.tc-workout-detail { font-size: 12px; color: var(--c-text-2); margin-bottom: 10px; }
+
+/* Add topic card */
+.add-topic-card {
+  background: transparent;
+  border: 2px dashed var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 24px 20px;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 120px; gap: 8px; color: var(--c-text-3);
+  text-align: center;
+}
+.add-topic-card:hover { border-color: var(--c-accent); background: var(--c-accent-dim); color: var(--c-accent); }
+.add-topic-card .plus { font-size: 26px; }
+.add-topic-card span { font-size: 13px; font-weight: 500; }
+
+/* ===== TOPIC DETAIL VIEW ===== */
+.topic-detail-header {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 24px;
+}
+.back-btn {
+  width: 34px; height: 34px; border-radius: var(--r-md);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--c-text-2); font-size: 16px;
+  transition: all var(--transition); cursor: pointer;
+}
+.back-btn:hover { border-color: var(--c-border-hover); color: var(--c-text); }
+
+.topic-detail-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.topic-detail-section { font-size: 13px; color: var(--c-text-2); margin-top: 3px; }
+.topic-detail-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex; gap: 2px;
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: 24px;
+}
+.tab-btn {
+  padding: 9px 18px;
+  font-size: 13.5px; font-weight: 500;
+  color: var(--c-text-2);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--transition), border-color var(--transition);
+  cursor: pointer;
+}
+.tab-btn:hover { color: var(--c-text); }
+.tab-btn.active { color: var(--c-accent); border-bottom-color: var(--c-accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ===== PROGRESS CONTROL ===== */
+.progress-control-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.progress-control-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+.progress-slider-wrap { display: flex; align-items: center; gap: 14px; }
+.progress-slider {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 6px; border-radius: 99px;
+  background: var(--c-surface-2); outline: none; cursor: pointer;
+}
+.progress-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--c-accent); cursor: pointer;
+  box-shadow: 0 0 0 3px var(--c-accent-dim);
+  transition: box-shadow var(--transition);
+}
+.progress-slider::-webkit-slider-thumb:hover { box-shadow: 0 0 0 6px var(--c-accent-dim); }
+.progress-number-input {
+  width: 60px; text-align: center;
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  border-radius: var(--r-sm); padding: 5px 8px;
+  font-size: 14px; font-weight: 700; color: var(--c-text); outline: none;
+}
+.progress-number-input:focus { border-color: var(--c-accent); }
+
+/* ===== STATUS CONTROL ===== */
+.status-buttons {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+}
+.status-btn {
+  padding: 7px 16px; border-radius: var(--r-md);
+  font-size: 13px; font-weight: 500;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2); color: var(--c-text-2);
+  transition: all var(--transition); cursor: pointer;
+}
+.status-btn:hover { border-color: var(--c-border-hover); color: var(--c-text); }
+.status-btn.active-completed { border-color: var(--c-green); background: var(--c-green-dim); color: var(--c-green); }
+.status-btn.active-in_progress { border-color: var(--c-accent); background: var(--c-accent-dim); color: var(--c-accent); }
+.status-btn.active-not_started { border-color: var(--c-text-3); background: rgba(255,255,255,0.03); color: var(--c-text-3); }
+
+/* ===== RESOURCES SECTION ===== */
+.resource-groups { display: flex; flex-direction: column; gap: 20px; }
+.resource-group {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.rg-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--c-border);
+  background: rgba(255,255,255,0.02);
+}
+.rg-title { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.rg-add-btn {
+  padding: 5px 12px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 500;
+  background: var(--c-accent-dim); color: var(--c-accent);
+  border: 1px solid rgba(79,142,247,0.25);
+  transition: all var(--transition); cursor: pointer;
+}
+.rg-add-btn:hover { background: var(--c-accent); color: #fff; }
+.rg-items { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+.rg-empty { font-size: 12.5px; color: var(--c-text-3); padding: 12px 18px; }
+.resource-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  background: var(--c-surface-2);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+  font-size: 13px;
+}
+.resource-item-icon { font-size: 16px; flex-shrink: 0; }
+.resource-item-content { flex: 1; min-width: 0; }
+.resource-item-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resource-item-meta { font-size: 11px; color: var(--c-text-3); margin-top: 2px; }
+.resource-item-del {
+  font-size: 15px; color: var(--c-text-3); cursor: pointer;
+  padding: 2px 4px; border-radius: 4px;
+  transition: color var(--transition), background var(--transition);
+}
+.resource-item-del:hover { color: var(--c-red); background: var(--c-red-dim); }
+
+/* ===== NOTES TEXTAREA ===== */
+.note-textarea {
+  width: 100%;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font-size: 13.5px; line-height: 1.6; color: var(--c-text);
+  resize: vertical; min-height: 100px; outline: none;
+  transition: border-color var(--transition);
+  font-family: inherit;
+}
+.note-textarea:focus { border-color: var(--c-accent); }
+.note-textarea::placeholder { color: var(--c-text-3); }
+
+/* ===== PRACTICE QUESTIONS ===== */
+.practice-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px;
+  background: var(--c-surface-2);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+}
+.practice-item-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--c-accent-dim); color: var(--c-accent);
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.practice-item-text { flex: 1; font-size: 13px; line-height: 1.5; }
+.practice-item-del { cursor: pointer; color: var(--c-text-3); font-size: 14px; padding: 2px; }
+.practice-item-del:hover { color: var(--c-red); }
+
+/* ===== DAILY RECORDS ===== */
+.daily-record-item {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.dri-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dri-date { font-size: 13px; font-weight: 600; }
+.dri-time { font-size: 12px; color: var(--c-text-3); }
+.dri-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.dri-notes { font-size: 13px; color: var(--c-text-2); line-height: 1.5; margin-top: 6px; }
+.dri-resources { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.dri-res-chip {
+  font-size: 11px; padding: 3px 9px; border-radius: 99px;
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  color: var(--c-text-2);
+}
+
+/* ===== BOOK DETAIL EXTRAS ===== */
+.book-stats-row {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px;
+  margin-bottom: 20px;
+}
+.book-stat { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 12px 14px; }
+.book-stat-label { font-size: 11px; color: var(--c-text-3); margin-bottom: 4px; }
+.book-stat-val { font-size: 20px; font-weight: 700; }
+
+/* ===== WORKOUT EXTRAS ===== */
+.workout-log-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.workout-field { flex: 1; min-width: 110px; }
+.workout-field label { font-size: 11.5px; color: var(--c-text-3); display: block; margin-bottom: 5px; }
+.workout-field input {
+  width: 100%;
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  border-radius: var(--r-sm); padding: 7px 10px;
+  font-size: 14px; font-weight: 600; color: var(--c-text); outline: none;
+  transition: border-color var(--transition);
+}
+.workout-field input:focus { border-color: var(--c-accent); }
+
+/* ===== MODALS ===== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+  z-index: 300; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
+  padding: 28px 30px;
+  width: 90%; max-width: 540px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(12px) scale(0.98);
+  transition: transform 0.2s ease;
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-wide { max-width: 640px; }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.modal-title { font-size: 18px; font-weight: 700; }
+.modal-close {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--c-text-2);
+  cursor: pointer; transition: all var(--transition);
+}
+.modal-close:hover { color: var(--c-red); border-color: var(--c-red); }
+
+/* ===== FORM ===== */
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block; font-size: 12.5px; font-weight: 600;
+  color: var(--c-text-2); margin-bottom: 7px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.form-control {
+  width: 100%;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 9px 13px;
+  font-size: 14px; color: var(--c-text); outline: none;
+  transition: border-color var(--transition);
+}
+.form-control:focus { border-color: var(--c-accent); }
+.form-control::placeholder { color: var(--c-text-3); }
+textarea.form-control { resize: vertical; min-height: 80px; line-height: 1.5; }
+select.form-control { cursor: pointer; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  padding: 9px 20px; border-radius: var(--r-md);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: all var(--transition);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+  background: var(--c-accent); color: #fff; border: 1px solid transparent;
+}
+.btn-primary:hover { background: var(--c-accent-hover); }
+.btn-secondary {
+  background: var(--c-surface-2); color: var(--c-text-2);
+  border: 1px solid var(--c-border);
+}
+.btn-secondary:hover { border-color: var(--c-border-hover); color: var(--c-text); }
+.btn-danger { background: var(--c-red-dim); color: var(--c-red); border: 1px solid rgba(248,113,113,0.2); }
+.btn-danger:hover { background: var(--c-red); color: #fff; }
+.btn-ghost { background: transparent; color: var(--c-text-2); border: 1px solid transparent; padding: 8px 14px; font-size: 13px; }
+.btn-ghost:hover { background: var(--c-surface-2); color: var(--c-text); }
+.btn-sm { padding: 6px 14px; font-size: 12.5px; }
+.btn-icon { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: var(--r-md); }
+
+/* ===== DAILY SESSION MODAL ===== */
+.session-topic-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+.session-topic-check {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  cursor: pointer; transition: border-color var(--transition);
+}
+.session-topic-check:hover { border-color: var(--c-border-hover); }
+.session-topic-check.checked { border-color: var(--c-accent); background: var(--c-accent-dim); }
+.stc-checkbox {
+  width: 18px; height: 18px; border-radius: 5px;
+  border: 2px solid var(--c-border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 12px;
+  transition: all var(--transition);
+}
+.session-topic-check.checked .stc-checkbox { border-color: var(--c-accent); background: var(--c-accent); color: #fff; }
+.stc-name { font-size: 13.5px; font-weight: 500; }
+
+/* ===== RESOURCE INPUT MODAL ===== */
+.res-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+.res-type-btn {
+  padding: 12px 8px; border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  cursor: pointer; font-size: 12px; color: var(--c-text-2);
+  transition: all var(--transition);
+}
+.res-type-btn:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-accent-dim); }
+.res-type-btn.selected { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-accent-dim); }
+.res-type-btn .icon { font-size: 22px; }
+
+/* ===== TOAST ===== */
+#toast-container {
+  position: fixed; bottom: 24px; right: 24px;
+  z-index: 500; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 12px 18px;
+  font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--shadow-md);
+  display: flex; align-items: center; gap: 10px;
+  pointer-events: all;
+  animation: toastIn 0.25s ease, toastOut 0.25s ease forwards;
+  animation-delay: 0s, 2.7s;
+}
+.toast.success { border-left: 3px solid var(--c-green); }
+.toast.error { border-left: 3px solid var(--c-red); }
+.toast.info { border-left: 3px solid var(--c-accent); }
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+
+/* ===== EMPTY STATE ===== */
+.empty-state { text-align: center; padding: 48px 24px; color: var(--c-text-3); }
+.empty-state-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state h3 { font-size: 15px; font-weight: 600; color: var(--c-text-2); margin-bottom: 6px; }
+.empty-state p { font-size: 13px; line-height: 1.6; }
+
+/* ===== CONFIRM DIALOG ===== */
+.confirm-msg { font-size: 14px; color: var(--c-text-2); line-height: 1.6; margin-bottom: 4px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  :root { --c-sidebar-w: 220px; }
+  #content-area { padding: 18px 16px 32px; }
+  .topics-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .dash-sections-grid { grid-template-columns: 1fr; }
+  .res-type-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  #sidebar { position: fixed; z-index: 100; height: 100vh; transform: translateX(-100%); transition: transform var(--transition); }
+  #sidebar.mobile-open { transform: translateX(0); }
+  #main { width: 100%; }
+}
+
+/* ===== UTILITY ===== */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-8 { gap: 8px; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.text-muted { color: var(--c-text-2); }
+.text-xs { font-size: 12px; }
+.font-bold { font-weight: 700; }
+.w-full { width: 100%; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">📚</div>
+      <div class="sidebar-logo-text">Study<span>Tracker</span></div>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <div class="nav-item active" data-view="dashboard" onclick="App.navigate('dashboard')">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-text">Dashboard</span>
+      </div>
+      <div class="nav-item" data-view="daily-log" onclick="App.navigate('daily-log')">
+        <span class="nav-icon">📅</span>
+        <span class="nav-text">Daily Log</span>
+      </div>
+      <div class="nav-section-label">Sections</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="sidebar-toggle-btn" onclick="App.toggleSidebar()" id="sidebar-toggle-btn" title="Toggle sidebar">☰</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <div class="topbar-breadcrumb" id="breadcrumb">
+        <span>StudyTracker</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="global-search-input" placeholder="Search topics..." autocomplete="off">
+          <div id="global-search-results"></div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="App.openDailySessionModal()">+ Log Session</button>
+      </div>
+    </div>
+
+    <div id="content-area">
+      <!-- DASHBOARD VIEW -->
+      <div class="view active" id="view-dashboard">
+        <div class="dash-greeting">
+          <h1>📚 StudyTracker</h1>
+          <p id="dash-subtitle">Your personal learning command center</p>
+        </div>
+        <div class="dash-stats-grid" id="dash-stats-grid"></div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:14px;color:var(--c-text)">All Sections</div>
+        <div class="dash-sections-grid" id="dash-sections-grid"></div>
+      </div>
+
+      <!-- SECTION VIEW -->
+      <div class="view" id="view-section">
+        <div class="section-header">
+          <div class="section-title-area">
+            <div class="section-icon-lg" id="section-icon-lg"></div>
+            <div>
+              <div class="section-title" id="section-title-text"></div>
+              <div class="section-subtitle" id="section-subtitle-text"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="App.openAddTopicModal()">+ Add Topic</button>
+        </div>
+        <div class="section-overall-progress" id="section-overall-progress"></div>
+        <div class="topic-filter-bar">
+          <div class="filter-search">
+            <span class="fi">🔍</span>
+            <input type="text" id="topic-filter-input" placeholder="Filter topics…" oninput="App.filterTopics()">
+          </div>
+          <button class="filter-btn active" data-filter="all" onclick="App.setFilter('all', this)">All</button>
+          <button class="filter-btn" data-filter="not_started" onclick="App.setFilter('not_started', this)">Not Started</button>
+          <button class="filter-btn" data-filter="in_progress" onclick="App.setFilter('in_progress', this)">In Progress</button>
+          <button class="filter-btn" data-filter="completed" onclick="App.setFilter('completed', this)">Completed</button>
+          <button class="filter-btn" data-filter="archived" onclick="App.setFilter('archived', this)">Archived</button>
+          <select class="sort-select" id="sort-select" onchange="App.filterTopics()">
+            <option value="recent">Recently Accessed</option>
+            <option value="name">Name A–Z</option>
+            <option value="progress_desc">Progress ↓</option>
+            <option value="progress_asc">Progress ↑</option>
+            <option value="priority">Priority</option>
+          </select>
+        </div>
+        <div class="topics-grid" id="topics-grid"></div>
+      </div>
+
+      <!-- TOPIC DETAIL VIEW -->
+      <div class="view" id="view-topic">
+        <div class="topic-detail-header">
+          <button class="back-btn" onclick="App.goBackToSection()" title="Back">←</button>
+          <div>
+            <div class="topic-detail-title" id="topic-detail-title"></div>
+            <div class="topic-detail-section" id="topic-detail-section"></div>
+          </div>
+          <div class="topic-detail-actions">
+            <button class="btn btn-sm btn-secondary" onclick="App.openEditTopicModal()">✏️ Edit</button>
+            <button class="btn btn-sm btn-secondary" onclick="App.openDailySessionModalForTopic()">+ Log Session</button>
+            <button class="btn btn-sm btn-danger" onclick="App.deleteCurrentTopic()">Delete</button>
+          </div>
+        </div>
+
+        <div class="tabs" id="topic-tabs">
+          <button class="tab-btn active" data-tab="overview" onclick="App.switchTab('overview', this)">Overview</button>
+          <button class="tab-btn" data-tab="resources" onclick="App.switchTab('resources', this)">Resources</button>
+          <button class="tab-btn" data-tab="daily-records" onclick="App.switchTab('daily-records', this)">Daily Records</button>
+          <button class="tab-btn" data-tab="history" onclick="App.switchTab('history', this)">History</button>
+        </div>
+
+        <div class="tab-content active" id="tab-overview"></div>
+        <div class="tab-content" id="tab-resources"></div>
+        <div class="tab-content" id="tab-daily-records"></div>
+        <div class="tab-content" id="tab-history"></div>
+      </div>
+
+      <!-- DAILY LOG VIEW -->
+      <div class="view" id="view-daily-log">
+        <div style="margin-bottom:24px">
+          <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.4px">Daily Log</h1>
+          <p style="font-size:13px;color:var(--c-text-2);margin-top:4px">Track what you studied each day</p>
+        </div>
+        <div id="daily-log-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- ADD/EDIT TOPIC MODAL -->
+<div class="modal-overlay" id="modal-topic">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-topic-title">Add Topic</div>
+      <button class="modal-close" onclick="App.closeModal('modal-topic')">✕</button>
+    </div>
+    <div id="modal-topic-body"></div>
+  </div>
+</div>
+
+<!-- RESOURCE ADD MODAL -->
+<div class="modal-overlay" id="modal-resource">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Resource</div>
+      <button class="modal-close" onclick="App.closeModal('modal-resource')">✕</button>
+    </div>
+    <div id="modal-resource-body"></div>
+  </div>
+</div>
+
+<!-- DAILY SESSION MODAL -->
+<div class="modal-overlay" id="modal-session">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title">Log Study Session</div>
+      <button class="modal-close" onclick="App.closeModal('modal-session')">✕</button>
+    </div>
+    <div id="modal-session-body"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="confirm-title">Confirm</div>
+      <button class="modal-close" onclick="App.closeModal('modal-confirm')">✕</button>
+    </div>
+    <p class="confirm-msg" id="confirm-msg"></p>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="App.closeModal('modal-confirm')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+/* ============================================================
+   STUDYTRACKER — CORE DATA ENGINE
+   ============================================================ */
+
+const SECTIONS_KEY = 'studytracker_sections';
+const DAILY_LOG_KEY = 'studytracker_daily_log';
+
+// ---- SECTION DEFINITIONS ----
+const DEFAULT_SECTIONS = [
+  {
+    id: 'dsa', name: 'DSA', icon: '🧩', color: '#4f8ef7',
+    description: 'Data Structures & Algorithms',
+    topicFields: ['progress','status','photos','pdfs','notes','links','practice','history'],
+    defaultTopics: ['Arrays','Strings','Linked Lists','Stacks','Queues','Trees','Graphs','Recursion','Sorting','Searching','Dynamic Programming']
+  },
+  {
+    id: 'aptitude', name: 'Aptitude', icon: '🧮', color: '#34d399',
+    description: 'Quantitative & Logical Reasoning',
+    topicFields: ['progress','status','photos','pdfs','notes','links','practice','history'],
+    defaultTopics: ['Percentages','Profit and Loss','Ratio & Proportion','Time & Work','Time, Speed & Distance','Averages','Simple & Compound Interest','Probability','Permutation & Combination','Logical Reasoning','Syllogism','Coding/Decoding']
+  },
+  {
+    id: 'institution', name: 'Institution Classes', icon: '🏫', color: '#fb923c',
+    description: 'College / Coaching Classes',
+    topicFields: ['notes','pdfs','photos','links','assignments','progress'],
+    defaultTopics: ['DBMS','Operating Systems','Computer Networks','Machine Learning']
+  },
+  {
+    id: 'practice', name: 'Class Practice', icon: '💻', color: '#a78bfa',
+    description: 'Hands-on Practice Topics',
+    topicFields: ['progress','practice','photos','pdfs','notes','links','records'],
+    defaultTopics: ['Python','SQL','Power BI','Machine Learning']
+  },
+  {
+    id: 'english', name: 'English Practice', icon: '📖', color: '#fbbf24',
+    description: 'Language & Communication',
+    topicFields: ['progress','notes','pdfs','photos','records','links'],
+    defaultTopics: ['Grammar','Vocabulary','Reading','Speaking','Listening','Writing']
+  },
+  {
+    id: 'books', name: 'Book Reading', icon: '📚', color: '#34d399',
+    description: 'Books & Reading Tracker',
+    type: 'books',
+    topicFields: ['author','startDate','targetDate','currentPage','totalPages','notes','links','history'],
+    defaultTopics: []
+  },
+  {
+    id: 'workout', name: 'Workout', icon: '💪', color: '#f87171',
+    description: 'Fitness & Exercise Tracker',
+    type: 'workout',
+    topicFields: ['duration','reps','sets','status','notes','history'],
+    defaultTopics: ['Running','Push-ups','Squats','Plank']
+  }
+];
+
+// ---- DATA STORE ----
+const DB = {
+  load() {
+    try { this.sections = JSON.parse(localStorage.getItem(SECTIONS_KEY)) || null; } catch(e) { this.sections = null; }
+    if (!this.sections) this.initDefaults();
+    try { this.dailyLog = JSON.parse(localStorage.getItem(DAILY_LOG_KEY)) || []; } catch(e) { this.dailyLog = []; }
+  },
+  save() {
+    localStorage.setItem(SECTIONS_KEY, JSON.stringify(this.sections));
+    localStorage.setItem(DAILY_LOG_KEY, JSON.stringify(this.dailyLog));
+  },
+  initDefaults() {
+    this.sections = DEFAULT_SECTIONS.map(sec => ({
+      ...sec,
+      topics: sec.defaultTopics.map((name, i) => DB.createTopic(name, sec.id, i))
+    }));
+    this.save();
+  },
+  createTopic(name, sectionId, order = 0, extra = {}) {
+    const sec = DEFAULT_SECTIONS.find(s => s.id === sectionId);
+    const base = {
+      id: 'T' + Date.now() + Math.random().toString(36).slice(2,6),
+      name, description: '', priority: 'medium',
+      status: 'not_started', progress: 0,
+      startDate: '', targetDate: '',
+      order, lastAccessed: null,
+      resources: { photos: [], pdfs: [], notes: '', links: [], practice: [], documents: [] },
+      dailyRecords: [],
+      createdAt: new Date().toISOString()
+    };
+    if (sec && sec.type === 'books') {
+      Object.assign(base, { author: '', currentPage: 0, totalPages: 0 });
+    }
+    if (sec && sec.type === 'workout') {
+      Object.assign(base, { workoutType: 'reps', defaultReps: 0, defaultSets: 0, defaultDuration: '' });
+    }
+    return Object.assign(base, extra);
+  },
+  getSection(id) { return this.sections.find(s => s.id === id); },
+  getTopic(sectionId, topicId) {
+    const sec = this.getSection(sectionId);
+    return sec ? sec.topics.find(t => t.id === topicId) : null;
+  },
+  sectionProgress(sectionId) {
+    const sec = this.getSection(sectionId);
+    if (!sec || !sec.topics.length) return 0;
+    const activeTops = sec.topics.filter(t => t.status !== 'archived');
+    if (!activeTops.length) return 0;
+    if (sec.type === 'books') {
+      const vals = activeTops.map(t => t.totalPages > 0 ? Math.round((t.currentPage / t.totalPages) * 100) : t.progress);
+      return Math.round(vals.reduce((a,b)=>a+b,0) / vals.length);
+    }
+    return Math.round(activeTops.reduce((a,t) => a + t.progress, 0) / activeTops.length);
+  },
+  topicProgress(topic, sec) {
+    if (sec && sec.type === 'books') {
+      return topic.totalPages > 0 ? Math.round((topic.currentPage / topic.totalPages) * 100) : topic.progress;
+    }
+    return topic.progress;
+  },
+  allSectionStats() {
+    return {
+      totalSections: this.sections.length,
+      totalTopics: this.sections.reduce((a,s) => a + s.topics.length, 0),
+      completedTopics: this.sections.reduce((a,s) => a + s.topics.filter(t=>t.status==='completed').length, 0),
+      inProgressTopics: this.sections.reduce((a,s) => a + s.topics.filter(t=>t.status==='in_progress').length, 0),
+      totalSessions: this.dailyLog.length,
+      overallProgress: Math.round(this.sections.reduce((a,s) => a + this.sectionProgress(s.id), 0) / this.sections.length)
+    };
+  },
+  searchTopics(query) {
+    if (!query.trim()) return [];
+    const q = query.toLowerCase();
+    const results = [];
+    this.sections.forEach(sec => {
+      sec.topics.forEach(t => {
+        if (t.name.toLowerCase().includes(q) || (t.description||'').toLowerCase().includes(q)) {
+          results.push({ section: sec, topic: t });
+        }
+      });
+    });
+    return results;
+  },
+  addDailyRecord(record) {
+    this.dailyLog.unshift(record);
+    this.save();
+  }
+};
+
+/* ============================================================
+   APP — UI ENGINE
+   ============================================================ */
+const App = {
+  currentSection: null,
+  currentTopic: null,
+  currentFilter: 'all',
+  currentTab: 'overview',
+  pendingConfirmCallback: null,
+
+  init() {
+    DB.load();
+    this.buildSidebarSections();
+    this.renderDashboard();
+    this.setupSearch();
+    this.updateDashDate();
+  },
+
+  updateDashDate() {
+    const now = new Date();
+    const el = document.getElementById('dash-subtitle');
+    if (el) el.textContent = now.toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  },
+
+  buildSidebarSections() {
+    const nav = document.getElementById('sidebar-nav');
+    // remove existing section nav items
+    const existing = nav.querySelectorAll('.nav-item[data-section]');
+    existing.forEach(e => e.remove());
+    DB.sections.forEach(sec => {
+      const el = document.createElement('div');
+      const prog = DB.sectionProgress(sec.id);
+      el.className = 'nav-item';
+      el.dataset.section = sec.id;
+      el.innerHTML = `<span class="nav-icon">${sec.icon}</span><span class="nav-text">${sec.name}</span><span class="nav-badge">${prog}%</span>`;
+      el.onclick = () => this.navigate('section', sec.id);
+      nav.appendChild(el);
+    });
+  },
+
+  navigate(view, sectionId, topicId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    if (view === 'dashboard') {
+      document.getElementById('view-dashboard').classList.add('active');
+      document.querySelector('.nav-item[data-view="dashboard"]').classList.add('active');
+      this.setBreadcrumb(['Dashboard']);
+      this.renderDashboard();
+    } else if (view === 'section') {
+      this.currentSection = sectionId;
+      document.getElementById('view-section').classList.add('active');
+      const navItem = document.querySelector(`.nav-item[data-section="${sectionId}"]`);
+      if (navItem) navItem.classList.add('active');
+      this.renderSection();
+    } else if (view === 'topic') {
+      this.currentSection = sectionId;
+      this.currentTopic = topicId;
+      document.getElementById('view-topic').classList.add('active');
+      const navItem = document.querySelector(`.nav-item[data-section="${sectionId}"]`);
+      if (navItem) navItem.classList.add('active');
+      this.renderTopicDetail();
+    } else if (view === 'daily-log') {
+      document.getElementById('view-daily-log').classList.add('active');
+      document.querySelector('.nav-item[data-view="daily-log"]').classList.add('active');
+      this.setBreadcrumb(['Daily Log']);
+      this.renderDailyLog();
+    }
+  },
+
+  goBackToSection() {
+    this.navigate('section', this.currentSection);
+  },
+
+  setBreadcrumb(parts) {
+    const el = document.getElementById('breadcrumb');
+    el.innerHTML = parts.map((p, i) => i < parts.length - 1
+      ? `<span class="crumb">${p}</span><span class="crumb-sep">›</span>`
+      : `<span class="crumb-current">${p}</span>`
+    ).join('');
+  },
+
+  toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  },
+
+  /* ===== DASHBOARD ===== */
+  renderDashboard() {
+    const stats = DB.allSectionStats();
+    const grid = document.getElementById('dash-stats-grid');
+    grid.innerHTML = `
+      <div class="stat-card"><div class="stat-card-label">Overall Progress</div><div class="stat-card-value" style="color:var(--c-accent)">${stats.overallProgress}%</div><div class="stat-card-sub">Across all sections</div></div>
+      <div class="stat-card"><div class="stat-card-label">Total Topics</div><div class="stat-card-value">${stats.totalTopics}</div><div class="stat-card-sub">Across ${stats.totalSections} sections</div></div>
+      <div class="stat-card"><div class="stat-card-label">Completed</div><div class="stat-card-value" style="color:var(--c-green)">${stats.completedTopics}</div><div class="stat-card-sub">Topics finished</div></div>
+      <div class="stat-card"><div class="stat-card-label">In Progress</div><div class="stat-card-value" style="color:var(--c-yellow)">${stats.inProgressTopics}</div><div class="stat-card-sub">Topics active</div></div>
+      <div class="stat-card"><div class="stat-card-label">Study Sessions</div><div class="stat-card-value" style="color:var(--c-purple)">${stats.totalSessions}</div><div class="stat-card-sub">Logged sessions</div></div>
+    `;
+    const secGrid = document.getElementById('dash-sections-grid');
+    secGrid.innerHTML = DB.sections.map(sec => {
+      const prog = DB.sectionProgress(sec.id);
+      const active = sec.topics.filter(t=>t.status!=='archived').length;
+      const done = sec.topics.filter(t=>t.status==='completed').length;
+      return `<div class="section-summary-card" onclick="App.navigate('section','${sec.id}')">
+        <div class="ssc-header">
+          <div class="ssc-icon" style="background:${sec.color}22">${sec.icon}</div>
+          <div><div class="ssc-title">${sec.name}</div><div class="ssc-sub">${active} topics · ${done} completed</div></div>
+        </div>
+        <div class="ssc-progress-bar-wrap">
+          <div class="ssc-progress-bar" style="width:${prog}%;background:${sec.color}"></div>
+        </div>
+        <div class="ssc-progress-label"><span>Progress</span><span>${prog}%</span></div>
+      </div>`;
+    }).join('');
+  },
+
+  /* ===== SECTION ===== */
+  renderSection() {
+    const sec = DB.getSection(this.currentSection);
+    if (!sec) return;
+    this.setBreadcrumb([sec.name]);
+    document.getElementById('section-icon-lg').innerHTML = `<span style="font-size:26px">${sec.icon}</span>`;
+    document.getElementById('section-icon-lg').style.background = sec.color + '22';
+    document.getElementById('section-title-text').textContent = sec.name;
+    document.getElementById('section-subtitle-text').textContent = sec.description;
+    this.renderSectionProgress();
+    this.filterTopics();
+  },
+
+  renderSectionProgress() {
+    const sec = DB.getSection(this.currentSection);
+    if (!sec) return;
+    const prog = DB.sectionProgress(this.currentSection);
+    const r = 26; const circ = 2 * Math.PI * r;
+    const offset = circ - (prog / 100) * circ;
+    document.getElementById('section-overall-progress').innerHTML = `
+      <div class="sop-ring">
+        <svg viewBox="0 0 60 60"><circle class="sop-ring-bg" cx="30" cy="30" r="${r}"/><circle class="sop-ring-fill" cx="30" cy="30" r="${r}" stroke="${sec.color}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg>
+        <div class="sop-ring-label" style="color:${sec.color}">${prog}%</div>
+      </div>
+      <div class="sop-info">
+        <h3>Overall ${sec.name} Progress</h3>
+        <p>${sec.topics.filter(t=>t.status==='completed').length} completed · ${sec.topics.filter(t=>t.status==='in_progress').length} in progress · ${sec.topics.filter(t=>t.status==='not_started').length} not started · ${sec.topics.filter(t=>t.status==='archived').length} archived</p>
+      </div>
+    `;
+  },
+
+  filterTopics() {
+    const sec = DB.getSection(this.currentSection);
+    if (!sec) return;
+    const query = (document.getElementById('topic-filter-input').value || '').toLowerCase();
+    const sortVal = document.getElementById('sort-select').value;
+    let topics = sec.topics.filter(t => {
+      if (this.currentFilter !== 'all' && t.status !== this.currentFilter) return false;
+      if (query && !t.name.toLowerCase().includes(query) && !(t.description||'').toLowerCase().includes(query)) return false;
+      return true;
+    });
+    topics = [...topics].sort((a, b) => {
+      if (sortVal === 'name') return a.name.localeCompare(b.name);
+      if (sortVal === 'progress_desc') return DB.topicProgress(b, sec) - DB.topicProgress(a, sec);
+      if (sortVal === 'progress_asc') return DB.topicProgress(a, sec) - DB.topicProgress(b, sec);
+      if (sortVal === 'priority') { const pm = {high:0,medium:1,low:2}; return (pm[a.priority]||1)-(pm[b.priority]||1); }
+      // recent
+      const la = a.lastAccessed ? new Date(a.lastAccessed) : new Date(a.createdAt);
+      const lb = b.lastAccessed ? new Date(b.lastAccessed) : new Date(b.createdAt);
+      return lb - la;
+    });
+
+    const grid = document.getElementById('topics-grid');
+    grid.innerHTML = topics.map(t => this.renderTopicCard(t, sec)).join('') +
+      `<div class="add-topic-card" onclick="App.openAddTopicModal()"><div class="plus">＋</div><span>Add New Topic</span></div>`;
+  },
+
+  setFilter(val, btn) {
+    this.currentFilter = val;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    this.filterTopics();
+  },
+
+  renderTopicCard(topic, sec) {
+    const prog = DB.topicProgress(topic, sec);
+    const statusLabel = { completed: 'Completed', in_progress: 'In Progress', not_started: 'Not Started', archived: 'Archived' }[topic.status] || topic.status;
+    const badgeClass = `badge-${topic.status}`;
+    const progColor = prog >= 100 ? 'var(--c-green)' : prog > 0 ? 'var(--c-accent)' : 'var(--c-text-3)';
+    const priority = topic.priority ? `<div class="tc-meta-item">🎯 ${topic.priority}</div>` : '';
+    const records = topic.dailyRecords ? topic.dailyRecords.length : 0;
+
+    let extras = '';
+    if (sec.type === 'books') {
+      extras = `<div class="tc-book-meta">📝 ${topic.author || 'Unknown Author'}</div>
+        <div class="tc-book-pages">Page ${topic.currentPage||0} of ${topic.totalPages||0}</div>`;
+    } else if (sec.type === 'workout') {
+      const detail = topic.workoutType === 'duration'
+        ? `Duration-based · ${topic.defaultDuration||'–'}`
+        : `${topic.defaultReps||0} reps × ${topic.defaultSets||0} sets`;
+      extras = `<div class="tc-workout-detail">🏋️ ${detail}</div>`;
+    }
+
+    return `<div class="topic-card status-${topic.status}" onclick="App.openTopic('${sec.id}','${topic.id}')">
+      <div class="tc-actions" onclick="event.stopPropagation()">
+        <button class="tc-action-btn" onclick="App.openEditTopicModalFor('${sec.id}','${topic.id}')" title="Edit">✏️</button>
+        <button class="tc-action-btn" onclick="App.archiveTopic('${sec.id}','${topic.id}')" title="Archive">📦</button>
+        <button class="tc-action-btn danger" onclick="App.confirmDeleteTopic('${sec.id}','${topic.id}')" title="Delete">🗑</button>
+      </div>
+      <div class="tc-header">
+        <div class="tc-name">${topic.name}</div>
+        <div class="tc-status-badge ${badgeClass}">${statusLabel}</div>
+      </div>
+      <div class="tc-description">${topic.description || '<span style="color:var(--c-text-3);font-style:italic">No description</span>'}</div>
+      ${extras}
+      <div class="tc-progress-wrap">
+        <div class="tc-progress-bar-bg"><div class="tc-progress-bar" style="width:${prog}%;background:${progColor}"></div></div>
+        <div class="tc-progress-label"><span>Progress</span><span style="color:${progColor};font-weight:600">${prog}%</span></div>
+      </div>
+      <div class="tc-meta">
+        ${priority}
+        <div class="tc-meta-item">📋 ${records} sessions</div>
+        ${topic.targetDate ? `<div class="tc-meta-item">📅 ${topic.targetDate}</div>` : ''}
+      </div>
+    </div>`;
+  },
+
+  openTopic(sectionId, topicId) {
+    const topic = DB.getTopic(sectionId, topicId);
+    if (!topic) return;
+    topic.lastAccessed = new Date().toISOString();
+    DB.save();
+    this.navigate('topic', sectionId, topicId);
+  },
+
+  /* ===== TOPIC DETAIL ===== */
+  renderTopicDetail() {
+    const sec = DB.getSection(this.currentSection);
+    const topic = DB.getTopic(this.currentSection, this.currentTopic);
+    if (!sec || !topic) return;
+
+    this.setBreadcrumb([sec.name, topic.name]);
+    document.getElementById('topic-detail-title').textContent = topic.name;
+    document.getElementById('topic-detail-section').textContent = `${sec.icon} ${sec.name}`;
+
+    this.switchTab('overview', document.querySelector('.tab-btn[data-tab="overview"]'));
+    this.renderTopicOverview(topic, sec);
+    this.renderTopicResources(topic, sec);
+    this.renderTopicDailyRecords(topic);
+    this.renderTopicHistory(topic);
+  },
+
+  switchTab(tabName, btn) {
+    this.currentTab = tabName;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const el = document.getElementById(`tab-${tabName}`);
+    if (el) el.classList.add('active');
+  },
+
+  renderTopicOverview(topic, sec) {
+    const prog = DB.topicProgress(topic, sec);
+    const progColor = prog >= 100 ? 'var(--c-green)' : prog > 0 ? 'var(--c-accent)' : 'var(--c-text-3)';
+
+    let overviewHTML = '';
+
+    // PROGRESS CONTROL (manual)
+    if (sec.type === 'books') {
+      overviewHTML += `<div class="progress-control-card">
+        <h3>📖 Reading Progress</h3>
+        <div class="book-stats-row">
+          <div class="book-stat"><div class="book-stat-label">Author</div><div class="book-stat-val" style="font-size:15px">${topic.author||'—'}</div></div>
+          <div class="book-stat"><div class="book-stat-label">Current Page</div><div class="book-stat-val" style="color:var(--c-accent)">${topic.currentPage||0}</div></div>
+          <div class="book-stat"><div class="book-stat-label">Total Pages</div><div class="book-stat-val">${topic.totalPages||0}</div></div>
+          <div class="book-stat"><div class="book-stat-label">% Complete</div><div class="book-stat-val" style="color:${progColor}">${prog}%</div></div>
+        </div>
+        <div class="tc-progress-bar-bg" style="height:8px;border-radius:99px;overflow:hidden;background:var(--c-surface-2);margin-bottom:14px">
+          <div style="height:100%;border-radius:99px;background:${progColor};width:${prog}%;transition:width 0.5s ease"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Current Page</label>
+            <input type="number" class="form-control" value="${topic.currentPage||0}" min="0" max="${topic.totalPages||9999}"
+              onchange="App.updateBookField('${topic.id}','currentPage',+this.value)" style="font-size:16px;font-weight:700">
+          </div>
+          <div class="form-group">
+            <label>Total Pages</label>
+            <input type="number" class="form-control" value="${topic.totalPages||0}" min="1"
+              onchange="App.updateBookField('${topic.id}','totalPages',+this.value)" style="font-size:16px;font-weight:700">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Start Date</label><input type="date" class="form-control" value="${topic.startDate||''}" onchange="App.updateTopicField('${topic.id}','startDate',this.value)"></div>
+          <div class="form-group"><label>Target Date</label><input type="date" class="form-control" value="${topic.targetDate||''}" onchange="App.updateTopicField('${topic.id}','targetDate',this.value)"></div>
+        </div>
+      </div>`;
+    } else if (sec.type === 'workout') {
+      overviewHTML += `<div class="progress-control-card">
+        <h3>💪 Workout Details</h3>
+        <div class="workout-log-row">
+          <div class="workout-field"><label>Type</label>
+            <select class="form-control" onchange="App.updateTopicField('${topic.id}','workoutType',this.value)">
+              <option value="reps" ${topic.workoutType==='reps'?'selected':''}>Reps & Sets</option>
+              <option value="duration" ${topic.workoutType==='duration'?'selected':''}>Duration</option>
+            </select></div>
+          ${topic.workoutType === 'duration' ? `
+          <div class="workout-field"><label>Default Duration</label><input type="text" class="form-control" placeholder="e.g. 30 min" value="${topic.defaultDuration||''}" onchange="App.updateTopicField('${topic.id}','defaultDuration',this.value)"></div>
+          ` : `
+          <div class="workout-field"><label>Default Reps</label><input type="number" class="form-control" min="0" value="${topic.defaultReps||0}" onchange="App.updateTopicField('${topic.id}','defaultReps',+this.value)"></div>
+          <div class="workout-field"><label>Default Sets</label><input type="number" class="form-control" min="0" value="${topic.defaultSets||0}" onchange="App.updateTopicField('${topic.id}','defaultSets',+this.value)"></div>
+          `}
+        </div>
+        <h3 style="margin-top:8px">Progress</h3>
+        <div class="progress-slider-wrap">
+          <input type="range" class="progress-slider" min="0" max="100" value="${prog}"
+            oninput="this.nextElementSibling.value=this.value;App.updateProgress('${topic.id}',+this.value)"
+            style="--pct:${prog}">
+          <input type="number" class="progress-number-input" min="0" max="100" value="${prog}"
+            onchange="document.querySelector('.progress-slider').value=this.value;App.updateProgress('${topic.id}',+this.value)">
+          <span style="color:var(--c-text-2);font-size:14px">%</span>
+        </div>
+      </div>`;
+    } else {
+      overviewHTML += `<div class="progress-control-card">
+        <h3>📊 Progress & Status</h3>
+        <div class="progress-slider-wrap" style="margin-bottom:14px">
+          <input type="range" class="progress-slider" min="0" max="100" value="${prog}"
+            oninput="this.nextElementSibling.value=this.value;App.updateProgress('${topic.id}',+this.value)">
+          <input type="number" class="progress-number-input" min="0" max="100" value="${prog}"
+            onchange="document.querySelector('.progress-slider').value=this.value;App.updateProgress('${topic.id}',+this.value)">
+          <span style="color:var(--c-text-2);font-size:14px">%</span>
+        </div>
+        <div style="height:6px;border-radius:99px;background:var(--c-surface-2);overflow:hidden;margin-bottom:14px">
+          <div id="overview-prog-bar" style="height:100%;border-radius:99px;background:${progColor};width:${prog}%;transition:width 0.4s ease"></div>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:var(--c-text-2);margin-bottom:8px">Status</div>
+        <div class="status-buttons">
+          <button class="status-btn ${topic.status==='not_started'?'active-not_started':''}" onclick="App.setTopicStatus('${topic.id}','not_started')">⬜ Not Started</button>
+          <button class="status-btn ${topic.status==='in_progress'?'active-in_progress':''}" onclick="App.setTopicStatus('${topic.id}','in_progress')">🔵 In Progress</button>
+          <button class="status-btn ${topic.status==='completed'?'active-completed':''}" onclick="App.setTopicStatus('${topic.id}','completed')">✅ Completed</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+          <div class="form-group" style="flex:1;min-width:130px;margin-bottom:0">
+            <label>Start Date</label>
+            <input type="date" class="form-control" value="${topic.startDate||''}" onchange="App.updateTopicField('${topic.id}','startDate',this.value)">
+          </div>
+          <div class="form-group" style="flex:1;min-width:130px;margin-bottom:0">
+            <label>Target Date</label>
+            <input type="date" class="form-control" value="${topic.targetDate||''}" onchange="App.updateTopicField('${topic.id}','targetDate',this.value)">
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // Description
+    overviewHTML += `<div class="progress-control-card" style="margin-top:0">
+      <h3>📝 Description & Notes</h3>
+      <textarea class="note-textarea" placeholder="Write a description or notes about this topic…" onchange="App.updateTopicField('${topic.id}','description',this.value)">${topic.description||''}</textarea>
+    </div>`;
+
+    // Quick stats
+    const resCount = (topic.resources.photos.length + topic.resources.pdfs.length + topic.resources.links.length + topic.resources.practice.length + topic.resources.documents.length);
+    overviewHTML += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:0">
+      <div class="book-stat"><div class="book-stat-label">Sessions</div><div class="book-stat-val" style="color:var(--c-accent)">${topic.dailyRecords.length}</div></div>
+      <div class="book-stat"><div class="book-stat-label">Resources</div><div class="book-stat-val" style="color:var(--c-purple)">${resCount}</div></div>
+      <div class="book-stat"><div class="book-stat-label">Priority</div><div class="book-stat-val" style="font-size:14px;text-transform:capitalize">${topic.priority||'medium'}</div></div>
+      ${topic.createdAt ? `<div class="book-stat"><div class="book-stat-label">Created</div><div class="book-stat-val" style="font-size:13px">${new Date(topic.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</div></div>` : ''}
+    </div>`;
+
+    document.getElementById('tab-overview').innerHTML = overviewHTML;
+  },
+
+  renderTopicResources(topic, sec) {
+    const res = topic.resources;
+
+    const makeGroup = (icon, label, key, items, isNote = false) => {
+      const itemsHTML = isNote
+        ? `<div class="rg-items"><textarea class="note-textarea" placeholder="Write notes here…" onchange="App.saveNote('${topic.id}','${key}',this.value)">${items||''}</textarea></div>`
+        : (items.length === 0
+          ? `<div class="rg-empty">No ${label.toLowerCase()} yet.</div>`
+          : `<div class="rg-items">${items.map((item, i) => `
+            <div class="resource-item">
+              <div class="resource-item-icon">${icon}</div>
+              <div class="resource-item-content">
+                <div class="resource-item-name">${item.name||item}</div>
+                ${item.meta ? `<div class="resource-item-meta">${item.meta}</div>` : ''}
+                ${item.url ? `<div class="resource-item-meta"><a href="${item.url}" target="_blank" style="color:var(--c-accent)">${item.url}</a></div>` : ''}
+              </div>
+              <span class="resource-item-del" onclick="App.deleteResource('${topic.id}','${key}',${i})">✕</span>
+            </div>`).join('')}</div>`);
+
+      const addBtn = isNote ? '' : `<button class="rg-add-btn" onclick="App.openResourceModal('${topic.id}','${key}','${label}')">+ Add</button>`;
+
+      return `<div class="resource-group">
+        <div class="rg-header"><div class="rg-title">${icon} ${label}</div>${addBtn}</div>
+        ${itemsHTML}
+      </div>`;
+    };
+
+    const practiceHTML = (() => {
+      const items = res.practice;
+      const itemsHTML = items.length === 0
+        ? `<div class="rg-empty">No practice questions yet.</div>`
+        : `<div class="rg-items">${items.map((q, i) => `
+          <div class="practice-item">
+            <div class="practice-item-num">${i+1}</div>
+            <div class="practice-item-text">${q.text||q}</div>
+            <span class="practice-item-del" onclick="App.deleteResource('${topic.id}','practice',${i})">✕</span>
+          </div>`).join('')}</div>`;
+      return `<div class="resource-group">
+        <div class="rg-header"><div class="rg-title">🎯 Practice Questions / Problems</div><button class="rg-add-btn" onclick="App.openResourceModal('${topic.id}','practice','Practice')">+ Add</button></div>
+        ${itemsHTML}
+      </div>`;
+    })();
+
+    document.getElementById('tab-resources').innerHTML = `
+      <div class="resource-groups">
+        ${makeGroup('🖼', 'Photos & Images', 'photos', res.photos)}
+        ${makeGroup('📄', 'PDFs & Documents', 'pdfs', res.pdfs)}
+        ${makeGroup('📝', 'Notes', 'notes', res.notes, true)}
+        ${makeGroup('🔗', 'Useful Links & URLs', 'links', res.links)}
+        ${makeGroup('▶', 'YouTube Links', 'documents', res.documents)}
+        ${practiceHTML}
+      </div>`;
+  },
+
+  renderTopicDailyRecords(topic) {
+    const records = topic.dailyRecords || [];
+    if (records.length === 0) {
+      document.getElementById('tab-daily-records').innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">📅</div>
+          <h3>No study sessions yet</h3>
+          <p>Log a study session to track when you studied this topic.</p>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="App.openDailySessionModalForTopic()">+ Log Session</button>
+        </div>`;
+      return;
+    }
+    document.getElementById('tab-daily-records').innerHTML = `
+      <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;color:var(--c-text-2)">${records.length} session(s) recorded</div>
+        <button class="btn btn-sm btn-primary" onclick="App.openDailySessionModalForTopic()">+ Log Session</button>
+      </div>
+      ${records.map((r,i) => `<div class="daily-record-item">
+        <div class="dri-header">
+          <div class="dri-date">📅 ${r.date}${r.timeStart ? ` · ${r.timeStart}${r.timeEnd?' – '+r.timeEnd:''}` : ''}</div>
+          <div class="dri-status badge-${r.status||'in_progress'} tc-status-badge">${r.status||'studied'}</div>
+        </div>
+        ${r.notes ? `<div class="dri-notes">${r.notes}</div>` : ''}
+        <div class="dri-resources">
+          ${r.photos&&r.photos.length?`<span class="dri-res-chip">🖼 ${r.photos.length} photo(s)</span>`:''}
+          ${r.pdfs&&r.pdfs.length?`<span class="dri-res-chip">📄 ${r.pdfs.length} PDF(s)</span>`:''}
+          ${r.links&&r.links.length?`<span class="dri-res-chip">🔗 ${r.links.length} link(s)</span>`:''}
+        </div>
+      </div>`).join('')}`;
+  },
+
+  renderTopicHistory(topic) {
+    const records = topic.dailyRecords || [];
+    if (records.length === 0) {
+      document.getElementById('tab-history').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📈</div><h3>No history yet</h3><p>History will appear after you log study sessions.</p></div>`;
+      return;
+    }
+    // Simple timeline
+    const months = {};
+    records.forEach(r => {
+      const m = r.date ? r.date.slice(0,7) : 'Unknown';
+      if (!months[m]) months[m] = 0;
+      months[m]++;
+    });
+    document.getElementById('tab-history').innerHTML = `
+      <div style="font-size:14px;font-weight:600;margin-bottom:14px">Study History</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${Object.entries(months).sort((a,b) => b[0].localeCompare(a[0])).map(([m,c]) =>
+          `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md)">
+            <div style="font-size:13px;font-weight:600;min-width:90px">${m}</div>
+            <div style="flex:1;height:8px;background:var(--c-surface-2);border-radius:99px;overflow:hidden">
+              <div style="height:100%;background:var(--c-accent);width:${Math.min(100,(c/5)*100)}%;border-radius:99px"></div>
+            </div>
+            <div style="font-size:12px;color:var(--c-text-2)">${c} session(s)</div>
+          </div>`
+        ).join('')}
+      </div>
+    `;
+  },
+
+  /* ===== TOPIC MUTATIONS ===== */
+  updateProgress(topicId, val) {
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === topicId);
+      if (t) {
+        t.progress = Math.min(100, Math.max(0, val));
+        if (t.progress === 100) t.status = 'completed';
+        else if (t.progress > 0 && t.status === 'not_started') t.status = 'in_progress';
+      }
+    });
+    DB.save();
+    // update progress bar if visible
+    const bar = document.getElementById('overview-prog-bar');
+    if (bar) { const p = val; const c = p>=100?'var(--c-green)':p>0?'var(--c-accent)':'var(--c-text-3)'; bar.style.width=p+'%'; bar.style.background=c; }
+    this.buildSidebarSections();
+  },
+
+  setTopicStatus(topicId, status) {
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === topicId);
+      if (t) {
+        t.status = status;
+        if (status === 'completed' && t.progress < 100) t.progress = 100;
+        if (status === 'not_started') t.progress = 0;
+      }
+    });
+    DB.save();
+    this.buildSidebarSections();
+    const topic = DB.getTopic(this.currentSection, this.currentTopic);
+    const sec = DB.getSection(this.currentSection);
+    if (topic && sec) this.renderTopicOverview(topic, sec);
+    this.showToast(`Status updated to ${status.replace('_',' ')}`, 'success');
+  },
+
+  updateTopicField(topicId, field, value) {
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === topicId);
+      if (t) t[field] = value;
+    });
+    DB.save();
+  },
+
+  updateBookField(topicId, field, value) {
+    this.updateTopicField(topicId, field, value);
+    const topic = DB.getTopic(this.currentSection, this.currentTopic);
+    const sec = DB.getSection(this.currentSection);
+    if (topic && sec) this.renderTopicOverview(topic, sec);
+  },
+
+  saveNote(topicId, key, value) {
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === topicId);
+      if (t && t.resources) t.resources[key] = value;
+    });
+    DB.save();
+    this.showToast('Notes saved', 'success');
+  },
+
+  deleteResource(topicId, key, index) {
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === topicId);
+      if (t && t.resources && Array.isArray(t.resources[key])) {
+        t.resources[key].splice(index, 1);
+      }
+    });
+    DB.save();
+    const topic = DB.getTopic(this.currentSection, this.currentTopic);
+    const sec = DB.getSection(this.currentSection);
+    if (topic && sec) this.renderTopicResources(topic, sec);
+    this.showToast('Resource removed', 'info');
+  },
+
+  archiveTopic(sectionId, topicId) {
+    const t = DB.getTopic(sectionId, topicId);
+    if (!t) return;
+    t.status = t.status === 'archived' ? 'not_started' : 'archived';
+    DB.save();
+    this.renderSection();
+    this.showToast(t.status === 'archived' ? 'Topic archived' : 'Topic restored', 'info');
+  },
+
+  confirmDeleteTopic(sectionId, topicId) {
+    const t = DB.getTopic(sectionId, topicId);
+    if (!t) return;
+    this.openConfirm(`Delete "${t.name}"?`, `This will permanently delete the topic and all its resources and records. This cannot be undone.`, () => {
+      const sec = DB.getSection(sectionId);
+      sec.topics = sec.topics.filter(tp => tp.id !== topicId);
+      DB.save();
+      this.buildSidebarSections();
+      this.renderSection();
+      this.showToast('Topic deleted', 'error');
+    });
+  },
+
+  deleteCurrentTopic() {
+    this.confirmDeleteTopic(this.currentSection, this.currentTopic);
+    this.navigate('section', this.currentSection);
+  },
+
+  /* ===== ADD/EDIT TOPIC MODAL ===== */
+  openAddTopicModal() {
+    this._editingTopicId = null;
+    document.getElementById('modal-topic-title').textContent = 'Add New Topic';
+    const sec = DB.getSection(this.currentSection);
+    document.getElementById('modal-topic-body').innerHTML = this.buildTopicForm(sec, null);
+    this.openModal('modal-topic');
+  },
+
+  openEditTopicModal() {
+    this.openEditTopicModalFor(this.currentSection, this.currentTopic);
+  },
+
+  openEditTopicModalFor(sectionId, topicId) {
+    this._editingTopicId = topicId;
+    this._editingSectionId = sectionId;
+    const topic = DB.getTopic(sectionId, topicId);
+    const sec = DB.getSection(sectionId);
+    document.getElementById('modal-topic-title').textContent = 'Edit Topic';
+    document.getElementById('modal-topic-body').innerHTML = this.buildTopicForm(sec, topic);
+    this.openModal('modal-topic');
+  },
+
+  buildTopicForm(sec, topic) {
+    const isBook = sec && sec.type === 'books';
+    const isWorkout = sec && sec.type === 'workout';
+    return `
+      <div class="form-group">
+        <label>Topic Name *</label>
+        <input class="form-control" id="tf-name" placeholder="e.g. Arrays, Percentages..." value="${topic?topic.name:''}">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea class="form-control" id="tf-desc" placeholder="Brief description…">${topic?topic.description||'':''}</textarea>
+      </div>
+      ${isBook ? `
+      <div class="form-row">
+        <div class="form-group"><label>Author</label><input class="form-control" id="tf-author" value="${topic?topic.author||'':''}"></div>
+        <div class="form-group"><label>Total Pages</label><input type="number" class="form-control" id="tf-totalpages" value="${topic?topic.totalPages||'':''}" min="1"></div>
+      </div>
+      ` : ''}
+      ${isWorkout ? `
+      <div class="form-row">
+        <div class="form-group"><label>Workout Type</label>
+          <select class="form-control" id="tf-wtype">
+            <option value="reps" ${topic&&topic.workoutType==='reps'?'selected':''}>Reps & Sets</option>
+            <option value="duration" ${topic&&topic.workoutType==='duration'?'selected':''}>Duration</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Default Reps / Duration</label><input class="form-control" id="tf-wreps" value="${topic?topic.defaultReps||topic.defaultDuration||'':''}" placeholder="e.g. 20 or 30 min"></div>
+      </div>
+      ` : ''}
+      <div class="form-row">
+        <div class="form-group">
+          <label>Priority</label>
+          <select class="form-control" id="tf-priority">
+            <option value="high" ${topic&&topic.priority==='high'?'selected':''}>High</option>
+            <option value="medium" ${!topic||topic.priority==='medium'?'selected':''}>Medium</option>
+            <option value="low" ${topic&&topic.priority==='low'?'selected':''}>Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select class="form-control" id="tf-status">
+            <option value="not_started" ${!topic||topic.status==='not_started'?'selected':''}>Not Started</option>
+            <option value="in_progress" ${topic&&topic.status==='in_progress'?'selected':''}>In Progress</option>
+            <option value="completed" ${topic&&topic.status==='completed'?'selected':''}>Completed</option>
+            <option value="archived" ${topic&&topic.status==='archived'?'selected':''}>Archived</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date</label><input type="date" class="form-control" id="tf-start" value="${topic?topic.startDate||'':''}"></div>
+        <div class="form-group"><label>Target Date</label><input type="date" class="form-control" id="tf-target" value="${topic?topic.targetDate||'':''}"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeModal('modal-topic')">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveTopicForm()">💾 Save Topic</button>
+      </div>`;
+  },
+
+  saveTopicForm() {
+    const name = document.getElementById('tf-name').value.trim();
+    if (!name) { this.showToast('Topic name is required', 'error'); return; }
+    const sec = DB.getSection(this._editingTopicId ? this._editingSectionId : this.currentSection);
+    if (!sec) return;
+
+    if (this._editingTopicId) {
+      const topic = DB.getTopic(this._editingSectionId, this._editingTopicId);
+      if (topic) {
+        topic.name = name;
+        topic.description = document.getElementById('tf-desc').value;
+        topic.priority = document.getElementById('tf-priority').value;
+        topic.status = document.getElementById('tf-status').value;
+        topic.startDate = document.getElementById('tf-start').value;
+        topic.targetDate = document.getElementById('tf-target').value;
+        if (sec.type === 'books') { topic.author = document.getElementById('tf-author').value; topic.totalPages = +document.getElementById('tf-totalpages').value||0; }
+        if (sec.type === 'workout') { topic.workoutType = document.getElementById('tf-wtype').value; const rv = document.getElementById('tf-wreps').value; topic.workoutType==='reps'?(topic.defaultReps=+rv||0):(topic.defaultDuration=rv); }
+      }
+    } else {
+      const newTopic = DB.createTopic(name, this.currentSection, sec.topics.length);
+      newTopic.description = document.getElementById('tf-desc').value;
+      newTopic.priority = document.getElementById('tf-priority').value;
+      newTopic.status = document.getElementById('tf-status').value;
+      newTopic.startDate = document.getElementById('tf-start').value;
+      newTopic.targetDate = document.getElementById('tf-target').value;
+      if (sec.type === 'books') { newTopic.author = document.getElementById('tf-author').value; newTopic.totalPages = +document.getElementById('tf-totalpages').value||0; }
+      if (sec.type === 'workout') { newTopic.workoutType = document.getElementById('tf-wtype').value; const rv = document.getElementById('tf-wreps').value; newTopic.workoutType==='reps'?(newTopic.defaultReps=+rv||0):(newTopic.defaultDuration=rv); }
+      sec.topics.push(newTopic);
+    }
+    DB.save();
+    this.closeModal('modal-topic');
+    this.buildSidebarSections();
+    if (this._editingTopicId && this._editingSectionId === this.currentSection && this.currentTopic === this._editingTopicId) {
+      this.renderTopicDetail();
+    } else {
+      this.renderSection();
+    }
+    this.showToast(this._editingTopicId ? 'Topic updated' : 'Topic added', 'success');
+    this._editingTopicId = null;
+    this._editingSectionId = null;
+  },
+
+  /* ===== RESOURCE MODAL ===== */
+  openResourceModal(topicId, key, label) {
+    this._resTopicId = topicId;
+    this._resKey = key;
+
+    const isLink = key === 'links' || key === 'documents';
+    const isPractice = key === 'practice';
+
+    document.getElementById('modal-resource-body').innerHTML = `
+      ${isPractice ? `
+        <div class="form-group"><label>Practice Question / Problem</label>
+          <textarea class="form-control" id="res-input-text" placeholder="Write a practice question or problem statement…" style="min-height:100px"></textarea>
+        </div>
+        <div class="form-group"><label>Difficulty</label>
+          <select class="form-control" id="res-input-diff">
+            <option>Easy</option><option>Medium</option><option>Hard</option>
+          </select>
+        </div>
+      ` : isLink ? `
+        <div class="form-group"><label>URL / Link</label>
+          <input class="form-control" id="res-input-url" placeholder="https://…" type="url">
+        </div>
+        <div class="form-group"><label>Title / Label</label>
+          <input class="form-control" id="res-input-name" placeholder="Descriptive title">
+        </div>
+      ` : `
+        <div class="form-group"><label>File Name / Path Reference</label>
+          <input class="form-control" id="res-input-name" placeholder="e.g. Arrays_Notes.pdf or D:/Study/photo.jpg">
+        </div>
+        <div class="form-group"><label>Description (optional)</label>
+          <input class="form-control" id="res-input-desc" placeholder="Short description">
+        </div>
+      `}
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeModal('modal-resource')">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveResource()">+ Add</button>
+      </div>`;
+    this.openModal('modal-resource');
+  },
+
+  saveResource() {
+    const key = this._resKey;
+    let item;
+    if (key === 'practice') {
+      const text = document.getElementById('res-input-text').value.trim();
+      if (!text) { this.showToast('Enter a question', 'error'); return; }
+      const diff = document.getElementById('res-input-diff').value;
+      item = { text, difficulty: diff, addedAt: new Date().toISOString() };
+    } else if (key === 'links' || key === 'documents') {
+      const url = document.getElementById('res-input-url').value.trim();
+      if (!url) { this.showToast('Enter a URL', 'error'); return; }
+      const name = document.getElementById('res-input-name').value.trim() || url;
+      item = { name, url, addedAt: new Date().toISOString() };
+    } else {
+      const name = document.getElementById('res-input-name').value.trim();
+      if (!name) { this.showToast('Enter a file name', 'error'); return; }
+      const desc = document.getElementById('res-input-desc') ? document.getElementById('res-input-desc').value : '';
+      item = { name, meta: desc, addedAt: new Date().toISOString() };
+    }
+
+    DB.sections.forEach(sec => {
+      const t = sec.topics.find(t => t.id === this._resTopicId);
+      if (t && t.resources && Array.isArray(t.resources[key])) {
+        t.resources[key].push(item);
+      }
+    });
+    DB.save();
+    this.closeModal('modal-resource');
+    const topic = DB.getTopic(this.currentSection, this.currentTopic);
+    const sec = DB.getSection(this.currentSection);
+    if (topic && sec) this.renderTopicResources(topic, sec);
+    this.showToast('Resource added', 'success');
+  },
+
+  /* ===== DAILY SESSION MODAL ===== */
+  openDailySessionModal(preSection, preTopic) {
+    this._sessionPreSection = preSection || null;
+    this._sessionPreTopic = preTopic || null;
+    this.buildSessionModal();
+    this.openModal('modal-session');
+  },
+
+  openDailySessionModalForTopic() {
+    this.openDailySessionModal(this.currentSection, this.currentTopic);
+  },
+
+  buildSessionModal() {
+    const today = new Date().toISOString().slice(0,10);
+    const sectionOptions = DB.sections.map(s =>
+      `<option value="${s.id}" ${this._sessionPreSection===s.id?'selected':''}>${s.icon} ${s.name}</option>`
+    ).join('');
+
+    document.getElementById('modal-session-body').innerHTML = `
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input type="date" class="form-control" id="ses-date" value="${today}"></div>
+        <div class="form-group"><label>Section</label>
+          <select class="form-control" id="ses-section" onchange="App.updateSessionTopics()">
+            ${sectionOptions}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Time (optional)</label><input type="time" class="form-control" id="ses-start"></div>
+        <div class="form-group"><label>End Time (optional)</label><input type="time" class="form-control" id="ses-end"></div>
+      </div>
+      <div class="form-group">
+        <label>Topics Studied</label>
+        <div class="session-topic-list" id="session-topic-list"></div>
+      </div>
+      <div class="form-group">
+        <label>Session Notes</label>
+        <textarea class="form-control" id="ses-notes" placeholder="What did you study? Any key learnings?" style="min-height:80px"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Session Status</label>
+        <select class="form-control" id="ses-status">
+          <option value="studied">Studied</option>
+          <option value="completed">Completed</option>
+          <option value="in_progress">In Progress</option>
+          <option value="skipped">Skipped</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Photos (file path references)</label>
+        <input class="form-control" id="ses-photos" placeholder="photo1.jpg, photo2.png (comma separated)">
+      </div>
+      <div class="form-group">
+        <label>PDFs (file path references)</label>
+        <input class="form-control" id="ses-pdfs" placeholder="notes.pdf, slides.pdf (comma separated)">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeModal('modal-session')">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveSession()">💾 Save Session</button>
+      </div>`;
+
+    this.updateSessionTopics();
+  },
+
+  updateSessionTopics() {
+    const secId = document.getElementById('ses-section').value;
+    const sec = DB.getSection(secId);
+    const list = document.getElementById('session-topic-list');
+    if (!sec || !sec.topics.length) { list.innerHTML = '<div style="font-size:13px;color:var(--c-text-3);padding:8px 0">No topics in this section yet.</div>'; return; }
+    list.innerHTML = sec.topics.filter(t=>t.status!=='archived').map(t => `
+      <div class="session-topic-check ${this._sessionPreTopic===t.id?'checked':''}" data-tid="${t.id}"
+        onclick="this.classList.toggle('checked');this.querySelector('.stc-checkbox').textContent=this.classList.contains('checked')?'✓':''">
+        <div class="stc-checkbox">${this._sessionPreTopic===t.id?'✓':''}</div>
+        <div class="stc-name">${t.name}</div>
+        <div style="margin-left:auto;font-size:11px;color:var(--c-text-3)">${t.progress}%</div>
+      </div>`).join('');
+  },
+
+  saveSession() {
+    const secId = document.getElementById('ses-section').value;
+    const date = document.getElementById('ses-date').value;
+    const timeStart = document.getElementById('ses-start').value;
+    const timeEnd = document.getElementById('ses-end').value;
+    const notes = document.getElementById('ses-notes').value;
+    const status = document.getElementById('ses-status').value;
+    const photosRaw = document.getElementById('ses-photos').value;
+    const pdfsRaw = document.getElementById('ses-pdfs').value;
+
+    if (!date) { this.showToast('Please select a date', 'error'); return; }
+
+    const checkedTopics = [...document.querySelectorAll('.session-topic-check.checked')].map(el => el.dataset.tid);
+    if (!checkedTopics.length) { this.showToast('Please select at least one topic', 'error'); return; }
+
+    const photos = photosRaw ? photosRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+    const pdfs = pdfsRaw ? pdfsRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+
+    const record = {
+      id: 'R' + Date.now(),
+      date, timeStart, timeEnd, notes, status, photos, pdfs,
+      links: [], sectionId: secId,
+      topicIds: checkedTopics,
+      createdAt: new Date().toISOString()
+    };
+
+    // Add to each checked topic's dailyRecords
+    const sec = DB.getSection(secId);
+    checkedTopics.forEach(tid => {
+      const topic = sec.topics.find(t => t.id === tid);
+      if (topic) {
+        if (!topic.dailyRecords) topic.dailyRecords = [];
+        topic.dailyRecords.unshift({
+          id: record.id,
+          date, timeStart, timeEnd, notes, status, photos, pdfs, links: []
+        });
+        if (status === 'completed') { topic.status = 'completed'; topic.progress = 100; }
+        else if (status !== 'skipped' && topic.status === 'not_started') topic.status = 'in_progress';
+        topic.lastAccessed = new Date().toISOString();
+      }
+    });
+
+    DB.addDailyRecord(record);
+    this.buildSidebarSections();
+    this.closeModal('modal-session');
+    this.showToast('Session logged successfully! 🎉', 'success');
+
+    // Refresh current view
+    if (this.currentTopic && checkedTopics.includes(this.currentTopic)) this.renderTopicDetail();
+    else if (this.currentSection === secId) this.renderSection();
+  },
+
+  /* ===== DAILY LOG VIEW ===== */
+  renderDailyLog() {
+    const logs = DB.dailyLog;
+    if (!logs.length) {
+      document.getElementById('daily-log-content').innerHTML = `
+        <div class="empty-state"><div class="empty-state-icon">📅</div><h3>No sessions logged yet</h3><p>Use "Log Session" to record your daily study sessions.</p><button class="btn btn-primary" style="margin-top:14px" onclick="App.openDailySessionModal()">+ Log First Session</button></div>`;
+      return;
+    }
+    const grouped = {};
+    logs.forEach(r => {
+      const d = r.date || 'Unknown';
+      if (!grouped[d]) grouped[d] = [];
+      grouped[d].push(r);
+    });
+    document.getElementById('daily-log-content').innerHTML = Object.entries(grouped)
+      .sort((a,b) => b[0].localeCompare(a[0]))
+      .map(([date, records]) => {
+        const sec = DB.getSection(records[0].sectionId);
+        return `<div style="margin-bottom:20px">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:var(--c-text-2);padding-bottom:8px;border-bottom:1px solid var(--c-border)">${date}</div>
+          ${records.map(r => {
+            const s = DB.getSection(r.sectionId);
+            const topicNames = (r.topicIds||[]).map(tid => {
+              const t = s ? s.topics.find(tp=>tp.id===tid) : null;
+              return t ? t.name : tid;
+            }).join(', ');
+            return `<div class="daily-record-item" style="cursor:pointer" onclick="App.navigate('section','${r.sectionId}')">
+              <div class="dri-header">
+                <div class="dri-date">${s?s.icon:''} ${s?s.name:'Unknown Section'} · ${r.timeStart||''}${r.timeEnd?' – '+r.timeEnd:''}</div>
+                <div class="dri-status badge-${r.status} tc-status-badge">${r.status||'studied'}</div>
+              </div>
+              <div style="font-size:12.5px;color:var(--c-text-2);margin:6px 0">Topics: ${topicNames||'—'}</div>
+              ${r.notes?`<div class="dri-notes">${r.notes}</div>`:''}
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('');
+  },
+
+  /* ===== GLOBAL SEARCH ===== */
+  setupSearch() {
+    const input = document.getElementById('global-search-input');
+    const results = document.getElementById('global-search-results');
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      if (!q) { results.classList.remove('open'); return; }
+      const hits = DB.searchTopics(q);
+      if (!hits.length) { results.innerHTML = '<div class="search-result-item"><div class="sri-topic" style="color:var(--c-text-3)">No results found</div></div>'; results.classList.add('open'); return; }
+      results.innerHTML = hits.slice(0,8).map(h => `
+        <div class="search-result-item" onclick="App.openTopic('${h.section.id}','${h.topic.id}');document.getElementById('global-search-input').value='';document.getElementById('global-search-results').classList.remove('open')">
+          <div class="sri-section">${h.section.icon} ${h.section.name}</div>
+          <div class="sri-topic">${h.topic.name}</div>
+        </div>`).join('');
+      results.classList.add('open');
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search-wrap')) results.classList.remove('open');
+    });
+  },
+
+  /* ===== MODAL HELPERS ===== */
+  openModal(id) { document.getElementById(id).classList.add('open'); },
+  closeModal(id) { document.getElementById(id).classList.remove('open'); },
+
+  openConfirm(title, msg, callback) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    this.pendingConfirmCallback = callback;
+    document.getElementById('confirm-ok-btn').onclick = () => {
+      this.closeModal('modal-confirm');
+      if (this.pendingConfirmCallback) this.pendingConfirmCallback();
+      this.pendingConfirmCallback = null;
+    };
+    this.openModal('modal-confirm');
+  },
+
+  /* ===== TOAST ===== */
+  showToast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3100);
+  }
+};
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// Boot
+App.init();
+</script>
+</body>
+</html>
